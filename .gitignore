@@ -1,0 +1,19 @@
+# Extracted Wind River VxWorks SDK & archives (too large for Git)
+wrsdk-*/
+*.tar.bz2
+*.tar.gz
+
+# Compiled VxWorks binaries
+*.vxe
+*.out
+*.o
+*.elf
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
