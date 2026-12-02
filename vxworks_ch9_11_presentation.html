@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VxWorks 7 RTOS — A Beginner's Visual Guide (Raj Kamal Ch. 9–11)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --navy: #0f172a;
+    --slate: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --blue: #0284c7;
+    --blue-lt: #e0f2fe;
+    --teal: #0d9488;
+    --teal-lt: #ccfbf1;
+    --amber: #d97706;
+    --amber-lt: #fef3c7;
+    --violet: #7c3aed;
+    --violet-lt: #ede9fe;
+    --red: #dc2626;
+    --red-lt: #fee2e2;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1e293b;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: var(--navy);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #deck-stage {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    transform-origin: center center;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: 1280px;
+    height: 720px;
+    background: var(--bg);
+    padding: 36px 48px 46px 48px;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .slide.active { display: flex; }
+
+  /* Dark Hero / Title Slide */
+  .slide.hero {
+    background: linear-gradient(135deg, #090d16 0%, #0f172a 55%, #0c4a6e 100%);
+    color: #f8fafc;
+    padding: 48px 60px;
+  }
+  .slide.hero .slide-footer { color: #94a3b8; border-top-color: rgba(255,255,255,0.12); }
+
+  /* Header */
+  .slide-header { margin-bottom: 14px; }
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--blue-lt);
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+  .pill.teal { background: var(--teal-lt); color: var(--teal); }
+  .pill.amber { background: var(--amber-lt); color: var(--amber); }
+  .pill.violet { background: var(--violet-lt); color: var(--violet); }
+  .pill.red { background: var(--red-lt); color: var(--red); }
+
+  h1 {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--navy);
+    line-height: 1.18;
+  }
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* Body Layouts */
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    align-items: stretch;
+    height: 100%;
+  }
+  .grid-2-wide-left {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 22px;
+    align-items: stretch;
+    height: 100%;
+  }
+  .grid-2-wide-right {
+    display: grid;
+    grid-template-columns: 0.85fr 1.35fr;
+    gap: 22px;
+    align-items: stretch;
+    height: 100%;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .card.diagram-card {
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #ffffff;
+  }
+  .card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card p, .card li {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--slate);
+  }
+  .card ul {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card li strong { color: var(--navy); }
+
+  /* Accent borders */
+  .b-blue { border-top: 3px solid var(--blue); }
+  .b-teal { border-top: 3px solid var(--teal); }
+  .b-amber { border-top: 3px solid var(--amber); }
+  .b-violet { border-top: 3px solid var(--violet); }
+  .b-red { border-top: 3px solid var(--red); }
+
+  /* Code Blocks */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.48;
+    overflow: hidden;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border: 1px solid #1e293b;
+  }
+  code {
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  .kw { color: #38bdf8; font-weight: 600; }
+  .fn { color: #34d399; }
+  .str { color: #fbbf24; }
+  .cmt { color: #94a3b8; font-style: italic; }
+  .num { color: #c084fc; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th {
+    background: #0f172a;
+    color: #f8fafc;
+    text-align: left;
+    padding: 9px 12px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--slate);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  /* Callout banner */
+  .callout {
+    background: var(--blue-lt);
+    border-left: 4px solid var(--blue);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0c4a6e;
+    line-height: 1.45;
+  }
+  .callout.amber { background: var(--amber-lt); border-left-color: var(--amber); color: #78350f; }
+  .callout.teal { background: var(--teal-lt); border-left-color: var(--teal); color: #134e4a; }
+  .callout.red { background: var(--red-lt); border-left-color: var(--red); color: #7f1d1d; }
+
+  /* Footer */
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    margin-top: 10px;
+  }
+
+  /* Navigation Controls (hidden in print) */
+  #nav-bar {
+    position: fixed;
+    bottom: 14px;
+    right: 20px;
+    display: flex;
+    gap: 8px;
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(8px);
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  #nav-bar button {
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  #nav-bar button:hover { background: rgba(255,255,255,0.15); }
+  #nav-counter { color: #94a3b8; font-size: 12px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+
+  /* Grid Overview */
+  #grid-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.95);
+    z-index: 2000;
+    padding: 28px;
+    overflow-y: auto;
+  }
+  #grid-overlay.open { display: block; }
+  .grid-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .thumb {
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+    color: #f8fafc;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .thumb:hover, .thumb.current { border-color: #38bdf8; }
+  .thumb-num { font-size: 11px; color: #38bdf8; font-weight: 700; margin-bottom: 4px; }
+  .thumb-title { font-size: 13px; font-weight: 600; line-height: 1.3; }
+
+  /* Print / PDF Export */
+  @page {
+    size: 13.3333in 7.5in;
+    margin: 0;
+  }
+  @media print {
+    html, body {
+      background: none;
+      overflow: visible;
+      display: block;
+      width: 1280px;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    #deck-stage {
+      width: auto;
+      height: auto;
+      transform: none !important;
+      box-shadow: none;
+      border-radius: 0;
+      overflow: visible;
+    }
+    .slide {
+      position: relative !important;
+      display: flex !important;
+      page-break-after: always;
+      break-after: page;
+      width: 1280px;
+      height: 720px;
+    }
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    #nav-bar, #grid-overlay { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="deck-stage">
+
+<section class="slide hero" id="slide-1">
+  <div class="slide-body">
+    
+    <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:40px;align-items:center;height:100%;">
+      <div>
+        <div style="display:inline-block;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);color:#38bdf8;font-size:12px;font-weight:700;letter-spacing:0.1em;padding:6px 14px;border-radius:999px;margin-bottom:20px;">
+          FIRST-TIME USER GUIDE · RAJ KAMAL CH. 9–11
+        </div>
+        <h1 style="font-size:44px;color:#ffffff;line-height:1.12;margin-bottom:16px;">
+          Mastering <span style="color:#38bdf8;">VxWorks</span><br>Real-Time OS
+        </h1>
+        <p style="font-size:18px;color:#cbd5e1;line-height:1.5;margin-bottom:28px;">
+          From RTOS fundamentals, tasks, and IPCs to real-world Vending Machine &amp; TCP/IP pipelines — running live on <strong>VxWorks 7 + QEMU (WSL2)</strong>.
+        </p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);padding:10px 16px;border-radius:8px;font-size:13px;color:#e2e8f0;">
+            <strong style="color:#38bdf8;">Ch. 9:</strong> Kernel, Tasks &amp; IPCs
+          </div>
+          <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);padding:10px 16px;border-radius:8px;font-size:13px;color:#e2e8f0;">
+            <strong style="color:#34d399;">Ch. 10:</strong> RTOS Landscape
+          </div>
+          <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);padding:10px 16px;border-radius:8px;font-size:13px;color:#e2e8f0;">
+            <strong style="color:#fbbf24;">Ch. 11:</strong> ACVM &amp; TCP/IP
+          </div>
+        </div>
+      </div>
+      <div>
+        <svg viewBox="0 0 380 340" width="100%" style="max-height:360px;">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#0d9488" stop-opacity="0.18"/>
+            </linearGradient>
+          </defs>
+          <rect x="15" y="15" width="350" height="310" rx="16" fill="url(#g1)" stroke="#38bdf8" stroke-opacity="0.35"/>
+          <rect x="40" y="38" width="140" height="52" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="110" y="60" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">RTP (.vxe)</text>
+          <text x="110" y="77" text-anchor="middle" fill="#cbd5e1" font-size="10">User-Space Tasks</text>
+          <rect x="200" y="38" width="140" height="52" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+          <text x="270" y="60" text-anchor="middle" fill="#34d399" font-size="12" font-weight="700">DKM (.out)</text>
+          <text x="270" y="77" text-anchor="middle" fill="#cbd5e1" font-size="10">Kernel Modules &amp; Pipes</text>
+
+          <rect x="40" y="114" width="300" height="62" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="190" y="138" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">VxWorks Wind Kernel &amp; IPCs</text>
+          <text x="190" y="158" text-anchor="middle" fill="#cbd5e1" font-size="11">256 Priorities · Semaphores · MsgQs · Pipes · Timers</text>
+
+          <rect x="40" y="198" width="300" height="46" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="190" y="226" text-anchor="middle" fill="#c4b5fd" font-size="12" font-weight="700">BSP &amp; Drivers (itl_generic_3_1_0_0)</text>
+
+          <rect x="40" y="264" width="300" height="40" rx="8" fill="#1e293b" stroke="#64748b"/>
+          <text x="190" y="289" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">QEMU x86-64 Target  ↔  WSL2 Python Host</text>
+        </svg>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 1 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-2">
+  <div class="slide-header">
+    <span class="pill ">COURSE ROADMAP</span>
+    <h1>What You Will Learn in This Deck</h1>
+    <div class="subtitle">A structured path from zero RTOS experience to running multi-task VxWorks 7 apps on QEMU.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-3" style="height:100%;">
+      <div class="card b-blue">
+        <h3>1. VxWorks Core (Ch. 9)</h3>
+        <ul>
+          <li><strong>RTOS vs. Superloop:</strong> Why determinism &amp; preemption matter.</li>
+          <li><strong>Tasks &amp; TCB:</strong> 8 task states, <code>taskSpawn</code>, priorities (0–255).</li>
+          <li><strong>Scheduling:</strong> Preemptive priority &amp; round-robin time slicing.</li>
+          <li><strong>ISRs &amp; Watchdogs:</strong> Fast interrupt rules &amp; <code>wdLib</code> timers.</li>
+          <li><strong>IPCs:</strong> Binary, Mutex &amp; Counting semaphores, Message Queues, Pipes.</li>
+        </ul>
+      </div>
+      <div class="card b-teal">
+        <h3>2. RTOS Context &amp; Design (Ch. 10–11)</h3>
+        <ul>
+          <li><strong>Ch. 10 Landscape:</strong> How VxWorks compares with OSEK/VDX and Real-Time Linux.</li>
+          <li><strong>Case Study 1 — ACVM:</strong> 5-task Vending Machine with coins, dispense, refund &amp; LCD.</li>
+          <li><strong>Case Study 2 — TCP/IP:</strong> 6-task network pipeline with 8 semaphores &amp; 2 queues.</li>
+          <li><strong>Packet Prepends:</strong> Using <code>MSG_PRI_URGENT</code> to layer headers.</li>
+        </ul>
+      </div>
+      <div class="card b-amber">
+        <h3>3. Hands-On QEMU Lab</h3>
+        <ul>
+          <li><strong>SDK &amp; Toolchain:</strong> <code>wrsdk-vxworks7-qemu-1.18.0</code> in WSL2.</li>
+          <li><strong>Compile:</strong> <code>wr-cc -rtp</code> for user apps (<code>.vxe</code>) &amp; DKM for pipes (<code>.out</code>).</li>
+          <li><strong>Deploy via FTP:</strong> Serving <code>~/vx_apps</code> to QEMU as <code>host:vx_apps</code>.</li>
+          <li><strong>Live Bridge:</strong> Guest <code>10.0.2.15</code> ↔ Host Python <code>sim_host.py</code> (<code>10.0.2.2:5555</code>).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>Source Code Companion:</strong> Every code snippet maps directly to runnable files in <code>rajkamal_source/</code> (<code>ex9_21_to_9_25_rtos_basics.c</code>, <code>ex9_26_pipe_dkm.c</code>, <code>acvm_vending_vxworks.c</code>, <code>ex11_2_tcpip_pipeline.c</code>).
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 2 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-3">
+  <div class="slide-header">
+    <span class="pill ">FUNDAMENTALS</span>
+    <h1>Why Do We Need an RTOS? (Superloop vs. RTOS)</h1>
+    <div class="subtitle">A bare-metal while(1) loop breaks down when multiple tasks have strict timing deadlines.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 540 380" width="100%" height="100%">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#475569"/>
+            </marker>
+            <marker id="arrB" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+            </marker>
+          </defs>
+          <!-- Left: Superloop -->
+          <text x="130" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#dc2626">Bare-Metal Superloop</text>
+          <rect x="25" y="40" width="210" height="320" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+          <rect x="55" y="65" width="150" height="42" rx="6" fill="#fff" stroke="#ef4444"/>
+          <text x="130" y="90" text-anchor="middle" font-size="12" font-weight="600" fill="#991b1b">1. Read Sensor (2 ms)</text>
+          <line x1="130" y1="107" x2="130" y2="130" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="55" y="135" width="150" height="48" rx="6" fill="#fff" stroke="#ef4444"/>
+          <text x="130" y="157" text-anchor="middle" font-size="12" font-weight="600" fill="#991b1b">2. Update LCD (50 ms!)</text>
+          <text x="130" y="173" text-anchor="middle" font-size="10" fill="#dc2626">Blocks everything else</text>
+          <line x1="130" y1="183" x2="130" y2="206" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="55" y="211" width="150" height="42" rx="6" fill="#fff" stroke="#ef4444"/>
+          <text x="130" y="236" text-anchor="middle" font-size="12" font-weight="600" fill="#991b1b">3. Check Network</text>
+          <path d="M 205 232 C 228 232, 228 86, 208 86" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+          <text x="130" y="300" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">Problem: High Latency</text>
+          <text x="130" y="318" text-anchor="middle" font-size="11" fill="#7f1d1d">Urgent task waits for slow LCD</text>
+
+          <!-- Right: RTOS -->
+          <text x="405" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#0284c7">VxWorks RTOS (Preemptive)</text>
+          <rect x="295" y="40" width="225" height="320" rx="10" fill="#f0f9ff" stroke="#7dd3fc"/>
+          <rect x="320" y="65" width="175" height="44" rx="6" fill="#0284c7"/>
+          <text x="407" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">ISR / Urgent Task (Prio 10)</text>
+          <text x="407" y="100" text-anchor="middle" font-size="10" fill="#e0f2fe">Preempts immediately!</text>
+
+          <rect x="320" y="135" width="175" height="44" rx="6" fill="#0d9488"/>
+          <text x="407" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Network Task (Prio 100)</text>
+          <text x="407" y="170" text-anchor="middle" font-size="10" fill="#ccfbf1">Runs when data arrives</text>
+
+          <rect x="320" y="205" width="175" height="44" rx="6" fill="#64748b"/>
+          <text x="407" y="225" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">LCD Display (Prio 150)</text>
+          <text x="407" y="240" text-anchor="middle" font-size="10" fill="#f1f5f9">Runs in background</text>
+
+          <rect x="320" y="275" width="175" height="58" rx="6" fill="#fff" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="407" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Wind Scheduler</text>
+          <text x="407" y="316" text-anchor="middle" font-size="10.5" fill="#475569">Deterministic microsecond switch</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-blue">
+          <h3>What Makes an OS "Real-Time"?</h3>
+          <ul>
+            <li><strong>Determinism:</strong> Bounded, predictable worst-case response time (not just "fast average speed").</li>
+            <li><strong>Preemption:</strong> A higher-priority task immediately interrupts a lower-priority task when an event occurs.</li>
+            <li><strong>Modularity:</strong> Each hardware unit or protocol layer becomes an independent task communicating via safe IPCs.</li>
+          </ul>
+        </div>
+        <div class="card b-teal">
+          <h3>Why VxWorks? (Raj Kamal Sec. 9.3)</h3>
+          <ul>
+            <li><strong>Scalable:</strong> Only needed OS components are linked into the image (small memory footprint).</li>
+            <li><strong>Hard Real-Time:</strong> 256 priority levels, fast context switch, and dedicated ISR stack.</li>
+            <li><strong>Rich Ecosystem:</strong> POSIX + native APIs, IPv4/IPv6 dual-mode stack, pipes, sockets, and QEMU/VxSim support.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 3 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-4">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · OVERVIEW</span>
+    <h1>VxWorks Architecture: Layered Block Diagram</h1>
+    <div class="subtitle">From Board Support Package (BSP) hardware abstraction up to kernel modules and user applications.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2-wide-left">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 620 400" width="100%" height="100%">
+          <!-- Layer 4: Applications -->
+          <rect x="20" y="15" width="580" height="72" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="35" y="37" font-size="12" font-weight="800" fill="#0369a1">APPLICATION LAYER</text>
+          <rect x="35" y="46" width="260" height="30" rx="6" fill="#0284c7"/>
+          <text x="165" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">RTPs (.vxe) — Protected User Space</text>
+          <rect x="325" y="46" width="260" height="30" rx="6" fill="#0d9488"/>
+          <text x="455" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">DKMs (.out) — Kernel Space Modules</text>
+
+          <!-- Layer 3: Middleware & IO -->
+          <rect x="20" y="102" width="580" height="86" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="35" y="124" font-size="12" font-weight="800" fill="#5b21b6">I/O, FILESYSTEMS &amp; NETWORKING</text>
+          <rect x="35" y="136" width="128" height="38" rx="6" fill="#fff" stroke="#8b5cf6"/>
+          <text x="99" y="159" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">POSIX &amp; ANSI I/O</text>
+          <rect x="175" y="136" width="128" height="38" rx="6" fill="#fff" stroke="#8b5cf6"/>
+          <text x="239" y="159" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">Named Pipes (pipeDrv)</text>
+          <rect x="315" y="136" width="128" height="38" rx="6" fill="#fff" stroke="#8b5cf6"/>
+          <text x="379" y="159" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">TCP/IP &amp; Sockets</text>
+          <rect x="455" y="136" width="130" height="38" rx="6" fill="#fff" stroke="#8b5cf6"/>
+          <text x="520" y="159" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">FTP / NFS / RAM Disk</text>
+
+          <!-- Layer 2: Wind Kernel -->
+          <rect x="20" y="203" width="580" height="96" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="35" y="225" font-size="12" font-weight="800" fill="#92400e">WIND MICROKERNEL (CORE RTOS)</text>
+          <rect x="35" y="238" width="128" height="46" rx="6" fill="#fff" stroke="#f59e0b"/>
+          <text x="99" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Task Scheduler</text>
+          <text x="99" y="274" text-anchor="middle" font-size="10" fill="#92400e">256 Priorities</text>
+          <rect x="175" y="238" width="128" height="46" rx="6" fill="#fff" stroke="#f59e0b"/>
+          <text x="239" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Semaphores</text>
+          <text x="239" y="274" text-anchor="middle" font-size="10" fill="#92400e">Binary, Mutex, Count</text>
+          <rect x="315" y="238" width="128" height="46" rx="6" fill="#fff" stroke="#f59e0b"/>
+          <text x="379" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Msg Queues</text>
+          <text x="379" y="274" text-anchor="middle" font-size="10" fill="#92400e">msgQLib / POSIX</text>
+          <rect x="455" y="238" width="130" height="46" rx="6" fill="#fff" stroke="#f59e0b"/>
+          <text x="520" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Clocks &amp; Signals</text>
+          <text x="520" y="274" text-anchor="middle" font-size="10" fill="#92400e">Watchdogs &amp; ISRs</text>
+
+          <!-- Layer 1: BSP & Hardware -->
+          <rect x="20" y="314" width="580" height="70" rx="10" fill="#0f172a"/>
+          <text x="310" y="340" text-anchor="middle" font-size="12.5" font-weight="700" fill="#38bdf8">BOARD SUPPORT PACKAGE (BSP) &amp; HARDWARE</text>
+          <text x="310" y="362" text-anchor="middle" font-size="11" fill="#cbd5e1">Interrupt Controller · System Timer · Ethernet (gei0) · Serial Console · QEMU itl_generic</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-blue">
+          <h3>Key Architectural Pillars</h3>
+          <ul>
+            <li><strong>Wind Kernel:</strong> Fast, deterministic core handling task scheduling, semaphores, message queues, and watchdogs.</li>
+            <li><strong>BSP (Board Support Package):</strong> Isolates hardware specifics (ARM, x86-64, PowerPC, ColdFire) from your application code.</li>
+            <li><strong>Scalability:</strong> Configured at build time so unused OS services consume zero RAM/ROM.</li>
+          </ul>
+        </div>
+        <div class="card b-violet">
+          <h3>Dual API Support</h3>
+          <ul>
+            <li><strong>Native Wind APIs:</strong> <code>taskSpawn</code>, <code>semBCreate</code>, <code>msgQCreate</code>, <code>wdCreate</code>.</li>
+            <li><strong>POSIX APIs:</strong> <code>pthread_create</code>, <code>sem_open</code>, <code>mq_open</code> for portable code.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 4 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-5">
+  <div class="slide-header">
+    <span class="pill ">VXWORKS 7 BASICS</span>
+    <h1>DKM (.out) vs. RTP (.vxe): Kernel vs. User Space</h1>
+    <div class="subtitle">Understanding the two ways you compile and run programs in VxWorks 7.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 520 360" width="100%" height="100%">
+          <!-- RTP Box -->
+          <rect x="20" y="20" width="225" height="320" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+          <text x="132" y="48" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">RTP (Real-Time Process)</text>
+          <text x="132" y="66" text-anchor="middle" font-size="11" fill="#0284c7">Compiled as .vxe (e.g., acvm.vxe)</text>
+          <rect x="40" y="84" width="185" height="70" rx="6" fill="#fff" stroke="#38bdf8"/>
+          <text x="132" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Isolated Virtual Memory</text>
+          <text x="132" y="126" text-anchor="middle" font-size="10.5" fill="#475569">Has its own main() &amp; heap</text>
+          <text x="132" y="142" text-anchor="middle" font-size="10.5" fill="#475569">Crash won't crash the kernel</text>
+          <line x1="132" y1="154" x2="132" y2="188" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,3"/>
+          <text x="132" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">System Call Boundary</text>
+          <rect x="40" y="192" width="185" height="60" rx="6" fill="#0f172a"/>
+          <text x="132" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">VxWorks Kernel</text>
+          <text x="132" y="234" text-anchor="middle" font-size="10" fill="#cbd5e1">taskLib, semLib, msgQLib</text>
+          <text x="132" y="285" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Run in cmd shell:</text>
+          <text x="132" y="305" text-anchor="middle" font-size="11" font-family="monospace" fill="#0f172a">[vxWorks *]# ex9_basics.vxe</text>
+
+          <!-- DKM Box -->
+          <rect x="275" y="20" width="225" height="320" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+          <text x="387" y="48" text-anchor="middle" font-size="14" font-weight="800" fill="#0f766e">DKM (Downloadable Kernel Mod)</text>
+          <text x="387" y="66" text-anchor="middle" font-size="11" fill="#0d9488">Compiled as .out (e.g., ex9_26_pipe_dkm.out)</text>
+          <rect x="295" y="84" width="185" height="168" rx="6" fill="#0f172a"/>
+          <text x="387" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#34d399">Shared Kernel Address Space</text>
+          <text x="387" y="135" text-anchor="middle" font-size="10.5" fill="#e2e8f0">• Direct access to kernel APIs</text>
+          <text x="387" y="155" text-anchor="middle" font-size="10.5" fill="#e2e8f0">• pipeDrv() / pipeDevCreate()</text>
+          <text x="387" y="175" text-anchor="middle" font-size="10.5" fill="#e2e8f0">• intConnect() / ISRs</text>
+          <text x="387" y="195" text-anchor="middle" font-size="10.5" fill="#e2e8f0">• Zero syscall overhead</text>
+          <text x="387" y="225" text-anchor="middle" font-size="10" fill="#fbbf24">⚠ Buggy pointer can crash OS</text>
+          <text x="387" y="285" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Run in kernel shell (->):</text>
+          <text x="387" y="305" text-anchor="middle" font-size="11" font-family="monospace" fill="#0f172a">-> ld &lt; ex9_26_pipe_dkm.out</text>
+          <text x="387" y="322" text-anchor="middle" font-size="11" font-family="monospace" fill="#0f172a">-> ex9_26_run</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-blue">
+          <h3>When to Use RTP (<code>.vxe</code>)</h3>
+          <ul>
+            <li>Application logic, networking clients, vending machines, cruise control.</li>
+            <li>Uses standard <code>main()</code>, protected memory, and safe cleanup on exit.</li>
+            <li>Built with: <code>wr-cc -rtp app.c -static -o app.vxe</code></li>
+          </ul>
+        </div>
+        <div class="card b-teal">
+          <h3>When to Use DKM (<code>.out</code>)</h3>
+          <ul>
+            <li>Device drivers, ISRs, and kernel-only APIs like <code>pipeDrv()</code> &amp; <code>pipeDevCreate()</code> (Example 9.26).</li>
+            <li>Loaded dynamically into the running kernel via <code>ld &lt; mod.out</code>.</li>
+          </ul>
+        </div>
+        <div class="callout amber">
+          <strong>Tip from <code>rajkamal_source</code>:</strong> Examples 9.21–9.25, 11.2, 12.1, and ACVM are RTPs (<code>.vxe</code>); Example 9.26 (Named Pipes) is a DKM (<code>.out</code>).
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 5 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-6">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · SEC 9.3.3</span>
+    <h1>VxWorks Boot Sequence & Built-in System Tasks</h1>
+    <div class="subtitle">What happens before your application starts? Meet usrRoot and the kernel's helper tasks.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2-wide-left">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 600 370" width="100%" height="100%">
+          <defs>
+            <marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+            </marker>
+          </defs>
+          <!-- usrRoot -->
+          <rect x="200" y="16" width="200" height="58" rx="8" fill="#0f172a"/>
+          <text x="300" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#38bdf8">usrRoot()</text>
+          <text x="300" y="58" text-anchor="middle" font-size="10.5" fill="#cbd5e1">First task executed at boot</text>
+
+          <!-- Arrows down -->
+          <line x1="300" y1="74" x2="300" y2="115" stroke="#0284c7" stroke-width="2" marker-end="url(#a6)"/>
+          <line x1="300" y1="95" x2="100" y2="95" stroke="#0284c7" stroke-width="2"/>
+          <line x1="100" y1="95" x2="100" y2="115" stroke="#0284c7" stroke-width="2" marker-end="url(#a6)"/>
+          <line x1="300" y1="95" x2="500" y2="95" stroke="#0284c7" stroke-width="2"/>
+          <line x1="500" y1="95" x2="500" y2="115" stroke="#0284c7" stroke-width="2" marker-end="url(#a6)"/>
+
+          <!-- System tasks -->
+          <rect x="20" y="120" width="160" height="82" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+          <text x="100" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">tExcTask (Prio 0)</text>
+          <text x="100" y="164" text-anchor="middle" font-size="10.5" fill="#7f1d1d">Highest priority!</text>
+          <text x="100" y="180" text-anchor="middle" font-size="10.5" fill="#7f1d1d">Handles exceptions &amp; faults</text>
+
+          <rect x="220" y="120" width="160" height="82" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="300" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">tLogTask</text>
+          <text x="300" y="164" text-anchor="middle" font-size="10.5" fill="#0c4a6e">Logs system messages</text>
+          <text x="300" y="180" text-anchor="middle" font-size="10.5" fill="#0c4a6e">without blocking ISRs</text>
+
+          <rect x="420" y="120" width="160" height="82" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="500" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">tWdbTask / Shell</text>
+          <text x="500" y="164" text-anchor="middle" font-size="10.5" fill="#134e4a">Target debug agent &amp;</text>
+          <text x="500" y="180" text-anchor="middle" font-size="10.5" fill="#134e4a">interactive console</text>
+
+          <!-- System Clock -->
+          <rect x="40" y="232" width="520" height="118" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="300" y="256" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">System Clock &amp; Tick Counter (kernelLib.h / sysLib.h)</text>
+          <rect x="65" y="272" width="215" height="58" rx="6" fill="#fef3c7" stroke="#d97706"/>
+          <text x="172" y="294" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">sysClkRateSet(100)</text>
+          <text x="172" y="313" text-anchor="middle" font-size="10.5" fill="#78350f">100 ticks/sec → 10 ms per tick</text>
+          <rect x="320" y="272" width="215" height="58" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="427" y="294" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">tickGet() / vxAbsTicks</text>
+          <text x="427" y="313" text-anchor="middle" font-size="10.5" fill="#4c1d95">64-bit tick counter since boot</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-red">
+          <h3>System Tasks (Prio 0–99)</h3>
+          <ul>
+            <li><strong><code>usrRoot</code>:</strong> Initializes memory, I/O, network, spawns system tasks, then terminates.</li>
+            <li><strong><code>tExcTask</code>:</strong> Never suspend or lower its priority — it reports kernel exceptions.</li>
+            <li><strong><code>tLogTask</code>:</strong> Deferred logging daemon so <code>logMsg()</code> is safe from ISRs.</li>
+          </ul>
+        </div>
+        <div class="card b-amber">
+          <h3>Clock APIs</h3>
+          <ul>
+            <li><code>sysClkRateGet()</code> returns ticks per second (portable way to compute delays).</li>
+            <li><code>taskDelay(sysClkRateGet() / 4)</code> = sleep for 0.25 seconds regardless of tick rate!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 6 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-7">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · SEC 9.3.2</span>
+    <h1>What Is a Task? Inside the Task Control Block (TCB)</h1>
+    <div class="subtitle">Every VxWorks task is an independent thread of execution with its own stack and TCB.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 520 360" width="100%" height="100%">
+          <!-- TCB -->
+          <rect x="25" y="20" width="230" height="320" rx="10" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/>
+          <rect x="25" y="20" width="230" height="38" rx="10" fill="#0284c7"/>
+          <text x="140" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Task Control Block (TCB)</text>
+
+          <rect x="42" y="72" width="196" height="36" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+          <text x="140" y="95" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0c4a6e">Task ID (taskId) &amp; Name ("tRead")</text>
+
+          <rect x="42" y="116" width="196" height="36" rx="6" fill="#fef3c7" stroke="#fcd34d"/>
+          <text x="140" y="139" text-anchor="middle" font-size="11.5" font-weight="600" fill="#78350f">Priority (0–255) &amp; State</text>
+
+          <rect x="42" y="160" width="196" height="36" rx="6" fill="#ccfbf1" stroke="#5eead4"/>
+          <text x="140" y="183" text-anchor="middle" font-size="11.5" font-weight="600" fill="#134e4a">Options (VX_FP_TASK, etc.)</text>
+
+          <rect x="42" y="204" width="196" height="56" rx="6" fill="#ede9fe" stroke="#c4b5fd"/>
+          <text x="140" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">Saved CPU Context</text>
+          <text x="140" y="244" text-anchor="middle" font-size="10.5" fill="#5b21b6">PC, SP, CPU Registers, Flags</text>
+
+          <rect x="42" y="268" width="196" height="54" rx="6" fill="#fff" stroke="#94a3b8"/>
+          <text x="140" y="290" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Private Stack Pointer</text>
+          <text x="140" y="308" text-anchor="middle" font-size="10.5" fill="#475569">0xEE fill pattern (checkStack)</text>
+
+          <!-- Priority Scale -->
+          <text x="390" y="36" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">VxWorks Priority Scale</text>
+          <rect x="295" y="55" width="190" height="72" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+          <text x="390" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">0 – 99 : System Tasks</text>
+          <text x="390" y="100" text-anchor="middle" font-size="10.5" fill="#7f1d1d">0 = Highest (tExcTask)</text>
+          <text x="390" y="116" text-anchor="middle" font-size="10" fill="#7f1d1d">Reserved for kernel</text>
+
+          <rect x="295" y="145" width="190" height="120" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="390" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">100 – 255 : User Tasks</text>
+          <text x="390" y="194" text-anchor="middle" font-size="11" fill="#0c4a6e">105 = tReadPortA</text>
+          <text x="390" y="212" text-anchor="middle" font-size="11" fill="#0c4a6e">110 = tMsgPortA</text>
+          <text x="390" y="230" text-anchor="middle" font-size="11" fill="#0c4a6e">120–124 = TCP/IP Pipeline</text>
+          <text x="390" y="250" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">255 = Lowest Priority</text>
+
+          <rect x="295" y="282" width="190" height="58" rx="8" fill="#fef3c7" stroke="#d97706"/>
+          <text x="390" y="305" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">Note: Lower # = Higher Prio</text>
+          <text x="390" y="324" text-anchor="middle" font-size="10" fill="#78350f">(Opposite of POSIX 1..99!)</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-blue">
+          <h3>Key Task Facts (Raj Kamal Sec. 9.3.2)</h3>
+          <ul>
+            <li><strong>Peer Model:</strong> Unlike Unix parent-child processes, all spawned tasks in VxWorks are independent peers.</li>
+            <li><strong>Shared Address Space:</strong> Tasks within the kernel (or within an RTP) share memory, enabling fast pointer/IPC sharing.</li>
+            <li><strong>Stack Guarding:</strong> VxWorks fills task stacks with <code>0xEE</code> bytes so <code>checkStack()</code> can measure peak stack usage!</li>
+          </ul>
+        </div>
+        <div class="card b-amber">
+          <h3>Useful Task Inspection APIs</h3>
+          <ul>
+            <li><code>taskIdSelf()</code> — Returns the calling task's 32-bit <code>TASK_ID</code>.</li>
+            <li><code>taskPriorityGet(tid, &amp;p)</code> / <code>taskPrioritySet(tid, newP)</code> — Dynamic priority tuning.</li>
+            <li><code>taskName(tid)</code> / <code>taskIdVerify(tid)</code> — Name &amp; validity checks.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 7 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-8">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · TABLE 9.8</span>
+    <h1>The 8 Task States & State Transitions</h1>
+    <div class="subtitle">VxWorks extends the 4 basic RTOS states with combined suspension states for full runtime control.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="card diagram-card" style="height:100%;padding:14px;">
+      <svg viewBox="0 0 1120 430" width="100%" height="100%">
+        <defs>
+          <marker id="a8" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#334155"/>
+          </marker>
+          <marker id="a8b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+
+        <!-- 4 Primary States -->
+        <rect x="40" y="130" width="190" height="72" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="135" y="160" text-anchor="middle" font-size="15" font-weight="800" fill="#92400e">1. SUSPENDED</text>
+        <text x="135" y="182" text-anchor="middle" font-size="11" fill="#78350f">Created via taskInit(), paused</text>
+
+        <rect x="380" y="130" width="210" height="72" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.5"/>
+        <text x="485" y="158" text-anchor="middle" font-size="15" font-weight="800" fill="#0f766e">2. READY / RUNNING</text>
+        <text x="485" y="180" text-anchor="middle" font-size="11" fill="#134e4a">Eligible for CPU (highest prio runs)</text>
+
+        <rect x="770" y="40" width="240" height="72" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <text x="890" y="68" text-anchor="middle" font-size="15" font-weight="800" fill="#0369a1">3. PENDING (Blocked)</text>
+        <text x="890" y="90" text-anchor="middle" font-size="11" fill="#0c4a6e">Waiting for Semaphore / MsgQ / Pipe</text>
+
+        <rect x="770" y="210" width="240" height="72" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+        <text x="890" y="238" text-anchor="middle" font-size="15" font-weight="800" fill="#5b21b6">4. DELAYED (Sleeping)</text>
+        <text x="890" y="260" text-anchor="middle" font-size="11" fill="#4c1d95">Waiting for N ticks via taskDelay()</text>
+
+        <!-- Transitions -->
+        <line x1="230" y1="152" x2="374" y2="152" stroke="#0284c7" stroke-width="2" marker-end="url(#a8b)"/>
+        <text x="302" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">taskActivate / taskResume</text>
+
+        <line x1="374" y1="182" x2="230" y2="182" stroke="#334155" stroke-width="2" marker-end="url(#a8)"/>
+        <text x="302" y="198" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">taskSuspend()</text>
+
+        <!-- Ready <-> Pending -->
+        <path d="M 590 148 L 764 82" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#a8)"/>
+        <text x="688" y="132" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">semTake / msgQReceive</text>
+        <path d="M 764 62 L 590 130" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a8b)"/>
+        <text x="665" y="72" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">semGive / msgQSend</text>
+
+        <!-- Ready <-> Delayed -->
+        <path d="M 590 182 L 764 236" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#a8)"/>
+        <text x="655" y="226" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">taskDelay(ticks)</text>
+        <path d="M 764 256 L 590 196" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a8b)"/>
+        <text x="655" y="256" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">Timeout expires</text>
+
+        <!-- taskSpawn shortcut -->
+        <rect x="40" y="34" width="190" height="46" rx="8" fill="#0f172a"/>
+        <text x="135" y="61" text-anchor="middle" font-size="12" font-weight="700" fill="#34d399">taskSpawn() → Ready!</text>
+        <path d="M 230 57 L 440 57 L 440 124" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#a8b)"/>
+
+        <!-- 4 Combined States -->
+        <rect x="40" y="318" width="1040" height="92" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="560" y="342" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">4 Combined States in VxWorks (States 5–8)</text>
+        <rect x="65" y="356" width="225" height="40" rx="6" fill="#fff" stroke="#94a3b8"/>
+        <text x="177" y="380" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">5. Delayed + Suspended</text>
+        <rect x="315" y="356" width="225" height="40" rx="6" fill="#fff" stroke="#94a3b8"/>
+        <text x="427" y="380" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">6. Pended + Suspended</text>
+        <rect x="565" y="356" width="225" height="40" rx="6" fill="#fff" stroke="#94a3b8"/>
+        <text x="677" y="380" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">7. Pended + Delayed (Timeout)</text>
+        <rect x="815" y="356" width="240" height="40" rx="6" fill="#fff" stroke="#94a3b8"/>
+        <text x="935" y="380" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">8. Pended + Delayed + Suspended</text>
+      </svg>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 8 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-9">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · TASK APIS</span>
+    <h1>Creating & Controlling Tasks with taskLib.h</h1>
+    <div class="subtitle">taskSpawn() creates and immediately activates a task in a single call.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2-wide-left">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* From rajkamal_source/ex9_21_to_9_25_rtos_basics.c */</span>
+<span class="kw">TASK_ID</span> tidMsg, tidRead;
+
+tidMsg  = <span class="fn">taskSpawn</span>(<span class="str">"tMsgPortA"</span>,   <span class="cmt">/* Name (NULL -> tN) */</span>
+                    <span class="num">110</span>,           <span class="cmt">/* Priority (0..255) */</span>
+                    <span class="num">0</span>,             <span class="cmt">/* Options (e.g. VX_FP_TASK) */</span>
+                    <span class="num">8192</span>,          <span class="cmt">/* Stack size in bytes */</span>
+                    (FUNCPTR)taskMessagePortA,
+                    <span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>); <span class="cmt">/* arg0..arg9 */</span>
+
+tidRead = <span class="fn">taskSpawn</span>(<span class="str">"tReadPortA"</span>, <span class="num">105</span>, <span class="num">0</span>, <span class="num">8192</span>,
+                    (FUNCPTR)taskReadPortA,
+                    <span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>);</code></pre>
+        <div class="card b-teal">
+          <h3>Spawn Options (<code>options</code> bitmask)</h3>
+          <ul>
+            <li><code>VX_FP_TASK</code> — Save/restore floating-point registers on context switch.</li>
+            <li><code>VX_PRIVATE_ENV</code> — Give task its own environment variables.</li>
+            <li><code>VX_NO_STACK_FILL</code> — Skip <code>0xEE</code> stack fill for faster startup.</li>
+            <li><code>VX_UNBREAKABLE</code> — Disable debugger breakpoints in this task.</li>
+          </ul>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card b-blue">
+          <h3>Lifecycle &amp; Safety Functions</h3>
+          <ul>
+            <li><code>taskInit()</code> + <code>taskActivate()</code>: Two-step alternative when you need to configure before running.</li>
+            <li><code>taskDelay(ticks)</code>: Sleep for N ticks; <code>taskDelay(0)</code> yields to equal-priority tasks.</li>
+            <li><code>taskSuspend(tid)</code> / <code>taskResume(tid)</code>: Pause and resume a task.</li>
+            <li><code>taskSafe()</code> / <code>taskUnsafe()</code>: Protect a task holding a mutex/resource from being deleted by <code>taskDelete(tid)</code>!</li>
+          </ul>
+        </div>
+        <div class="callout red">
+          <strong>Never delete a task holding a mutex!</strong> If deleted mid-critical-section, the mutex stays locked forever. Use <code>taskSafe()</code> or <code>SEM_DELETE_SAFE</code>.
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 9 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-10">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · SCHEDULER</span>
+    <h1>Preemptive Priority vs. Round-Robin Time Slicing</h1>
+    <div class="subtitle">How VxWorks decides which Ready task gets the CPU at every moment.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 530 370" width="100%" height="100%">
+          <!-- Section 1: Preemptive -->
+          <text x="20" y="24" font-size="13.5" font-weight="800" fill="#0369a1">1. Preemptive Priority Scheduling (Default)</text>
+          <rect x="20" y="36" width="490" height="142" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="34" y="68" font-size="11" font-weight="700" fill="#dc2626">Task A (Prio 105)</text>
+          <text x="34" y="108" font-size="11" font-weight="700" fill="#0284c7">Task B (Prio 110)</text>
+          <text x="34" y="148" font-size="11" font-weight="700" fill="#64748b">Idle</text>
+
+          <rect x="145" y="92" width="85" height="22" rx="4" fill="#0284c7"/>
+          <text x="187" y="107" text-anchor="middle" font-size="10" fill="#fff">Running</text>
+
+          <rect x="230" y="52" width="115" height="22" rx="4" fill="#dc2626"/>
+          <text x="287" y="67" text-anchor="middle" font-size="10" fill="#fff">Preempts B!</text>
+          <line x1="230" y1="45" x2="230" y2="165" stroke="#dc2626" stroke-dasharray="3,2"/>
+
+          <rect x="345" y="92" width="95" height="22" rx="4" fill="#0284c7"/>
+          <text x="392" y="107" text-anchor="middle" font-size="10" fill="#fff">Resumes</text>
+
+          <rect x="440" y="132" width="55" height="22" rx="4" fill="#94a3b8"/>
+          <text x="467" y="147" text-anchor="middle" font-size="10" fill="#fff">Idle</text>
+          <text x="275" y="168" text-anchor="middle" font-size="10" fill="#475569">Time → (A unblocks on semGive, immediately preempts B)</text>
+
+          <!-- Section 2: Round Robin -->
+          <text x="20" y="206" font-size="13.5" font-weight="800" fill="#0f766e">2. Round-Robin Time Slicing (kernelTimeSlice)</text>
+          <rect x="20" y="218" width="490" height="138" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="34" y="252" font-size="11" font-weight="700" fill="#0d9488">Task C (Prio 122)</text>
+          <text x="34" y="292" font-size="11" font-weight="700" fill="#7c3aed">Task D (Prio 122)</text>
+
+          <rect x="145" y="236" width="85" height="22" rx="4" fill="#0d9488"/>
+          <text x="187" y="251" text-anchor="middle" font-size="10" fill="#fff">50 ticks</text>
+          <rect x="230" y="276" width="85" height="22" rx="4" fill="#7c3aed"/>
+          <text x="272" y="291" text-anchor="middle" font-size="10" fill="#fff">50 ticks</text>
+          <rect x="315" y="236" width="85" height="22" rx="4" fill="#0d9488"/>
+          <text x="357" y="251" text-anchor="middle" font-size="10" fill="#fff">50 ticks</text>
+          <rect x="400" y="276" width="85" height="22" rx="4" fill="#7c3aed"/>
+          <text x="442" y="291" text-anchor="middle" font-size="10" fill="#fff">50 ticks</text>
+          <text x="275" y="334" text-anchor="middle" font-size="10" fill="#475569">Equal-priority tasks share CPU fairly via kernelTimeSlice(50)</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-blue">
+          <h3>Preemptive Priority Rules</h3>
+          <ul>
+            <li>The scheduler <strong>always</strong> runs the highest-priority Ready task (lowest priority number).</li>
+            <li>A lower-priority task cannot run until all higher-priority tasks block (Pending/Delayed) or finish.</li>
+          </ul>
+        </div>
+        <div class="card b-teal">
+          <h3>Adding Time Slicing</h3>
+          <ul>
+            <li>Call <code>kernelTimeSlice(numTicks)</code> (e.g., 50 ticks) to enable round-robin among <strong>equal-priority</strong> tasks.</li>
+            <li>Example: In <code>ex11_2_tcpip_pipeline.c</code>, both <code>tTCPSeg</code> and <code>tUDPDgram</code> share priority <code>122</code>!</li>
+            <li>Preemption + round-robin can run simultaneously.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 10 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-11">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · SEC 9.3.3</span>
+    <h1>Interrupt Service Routines (ISRs) vs. Tasks</h1>
+    <div class="subtitle">ISRs have the highest priority in VxWorks — they must be ultra-fast and NEVER block.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2-wide-left">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 600 370" width="100%" height="100%">
+          <defs>
+            <marker id="a11" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#dc2626"/>
+            </marker>
+            <marker id="a11b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#0d9488"/>
+            </marker>
+          </defs>
+          <!-- Hardware IRQ -->
+          <rect x="20" y="30" width="140" height="68" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+          <text x="90" y="58" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">Hardware IRQ</text>
+          <text x="90" y="78" text-anchor="middle" font-size="10.5" fill="#7f1d1d">e.g. Port A / Timer</text>
+
+          <line x1="160" y1="64" x2="210" y2="64" stroke="#dc2626" stroke-width="2" marker-end="url(#a11)"/>
+          <text x="185" y="52" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">intConnect</text>
+
+          <!-- ISR -->
+          <rect x="216" y="18" width="180" height="92" rx="8" fill="#0f172a" stroke="#dc2626" stroke-width="2"/>
+          <text x="306" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#f87171">ISR_CharIntr()</text>
+          <text x="306" y="62" text-anchor="middle" font-size="10.5" fill="#e2e8f0">• Uses common ISR stack</text>
+          <text x="306" y="78" text-anchor="middle" font-size="10.5" fill="#e2e8f0">• No TCB, no task context</text>
+          <text x="306" y="94" text-anchor="middle" font-size="10.5" fill="#34d399">• Calls semGive() / msgQSend()</text>
+
+          <line x1="396" y1="64" x2="446" y2="64" stroke="#0d9488" stroke-width="2" marker-end="url(#a11b)"/>
+          <text x="421" y="52" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0d9488">Unblocks</text>
+
+          <!-- Deferred Task -->
+          <rect x="452" y="24" width="130" height="80" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+          <text x="517" y="52" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f766e">Worker Task</text>
+          <text x="517" y="72" text-anchor="middle" font-size="10.5" fill="#134e4a">Does heavy work</text>
+          <text x="517" y="88" text-anchor="middle" font-size="10.5" fill="#134e4a">&amp; printf / float</text>
+
+          <!-- Comparison Table inside SVG -->
+          <rect x="20" y="140" width="562" height="210" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="300" y="166" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Golden Rules of VxWorks ISRs (Raj Kamal p. 462)</text>
+
+          <rect x="38" y="182" width="250" height="150" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+          <text x="163" y="204" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">✗ NEVER Do in an ISR</text>
+          <text x="52" y="228" font-size="11" fill="#7f1d1d">• semTake() or msgQReceive()</text>
+          <text x="52" y="248" font-size="11" fill="#7f1d1d">• malloc() / free() (uses mutex!)</text>
+          <text x="52" y="268" font-size="11" fill="#7f1d1d">• Blocking I/O or printf()</text>
+          <text x="52" y="288" font-size="11" fill="#7f1d1d">• Floating-point math</text>
+          <text x="52" y="308" font-size="11" fill="#7f1d1d">• taskDelay()</text>
+
+          <rect x="312" y="182" width="250" height="150" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+          <text x="437" y="204" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">✓ SAFE in an ISR</text>
+          <text x="326" y="228" font-size="11" fill="#134e4a">• semGive() (binary / counting)</text>
+          <text x="326" y="248" font-size="11" fill="#134e4a">• msgQSend(..., NO_WAIT, ...)</text>
+          <text x="326" y="268" font-size="11" fill="#134e4a">• logMsg() (via tLogTask)</text>
+          <text x="326" y="288" font-size="11" fill="#134e4a">• intContext() check</text>
+          <text x="326" y="308" font-size="11" fill="#134e4a">• Read/write hardware registers</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-red">
+          <h3>Interrupt APIs (Table 9.10)</h3>
+          <ul>
+            <li><code>intConnect(INUM_TO_IVEC(n), isr, arg)</code> — Attaches a C function to a hardware interrupt vector.</li>
+            <li><code>key = intLock()</code> / <code>intUnlock(key)</code> — Disables/restores interrupts for tiny critical sections (last resort!).</li>
+            <li><code>intContext()</code> — Returns <code>TRUE</code> if currently executing inside an ISR.</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <strong>Why deferred processing?</strong> An ISR blocks all lower-priority interrupts and tasks. Keep ISRs in microseconds, then <code>semGive()</code> a worker task!
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 11 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-12">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · WDLIB.H</span>
+    <h1>Watchdog Timers: One-Shot & Timeout Actions</h1>
+    <div class="subtitle">Run a callback function automatically after N system ticks if not cancelled in time.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 520 350" width="100%" height="100%">
+          <defs>
+            <marker id="a12" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#d97706"/>
+            </marker>
+          </defs>
+          <rect x="30" y="30" width="140" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="100" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">wdCreate()</text>
+          <text x="100" y="70" text-anchor="middle" font-size="10" fill="#0c4a6e">Returns WDOG_ID</text>
+
+          <line x1="170" y1="57" x2="210" y2="57" stroke="#d97706" stroke-width="2" marker-end="url(#a12)"/>
+
+          <rect x="216" y="24" width="275" height="66" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="353" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">wdStart(wdId, ticks, fn, arg)</text>
+          <text x="353" y="68" text-anchor="middle" font-size="10.5" fill="#78350f">Countdown starts on system clock tick</text>
+
+          <!-- Branch -->
+          <line x1="353" y1="90" x2="353" y2="128" stroke="#475569" stroke-width="2"/>
+          <line x1="150" y1="128" x2="400" y2="128" stroke="#475569" stroke-width="2"/>
+          <line x1="150" y1="128" x2="150" y2="160" stroke="#0d9488" stroke-width="2" marker-end="url(#a12)"/>
+          <line x1="400" y1="128" x2="400" y2="160" stroke="#dc2626" stroke-width="2" marker-end="url(#a12)"/>
+
+          <rect x="40" y="166" width="215" height="82" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="147" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Task finishes on time</text>
+          <text x="147" y="212" text-anchor="middle" font-size="11" fill="#134e4a">Calls wdCancel(wdId)</text>
+          <text x="147" y="230" text-anchor="middle" font-size="10" fill="#134e4a">Callback does NOT fire</text>
+
+          <rect x="285" y="166" width="215" height="82" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+          <text x="392" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">Timer expires (0 ticks)</text>
+          <text x="392" y="212" text-anchor="middle" font-size="11" fill="#7f1d1d">wdtRoutine(arg) fires</text>
+          <text x="392" y="230" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">Runs at ISR level!</text>
+
+          <rect x="40" y="274" width="460" height="54" rx="8" fill="#0f172a"/>
+          <text x="270" y="297" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">Cleanup: wdDelete(wdId)</text>
+          <text x="270" y="315" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Cancels timer and frees watchdog memory</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-amber">
+          <h3>How Watchdogs Work</h3>
+          <ul>
+            <li>A watchdog timer executes its callback <strong>as an ISR</strong> on the system clock interrupt — NOT as a regular task!</li>
+            <li>Therefore, the watchdog callback must follow all <strong>ISR rules</strong> (e.g., call <code>semGive()</code> to wake a recovery task, never <code>semTake()</code> or <code>printf()</code>).</li>
+            <li>Great for hardware timeouts, communication retries, and periodic triggers (by calling <code>wdStart</code> again inside the callback).</li>
+          </ul>
+        </div>
+        <pre><code>WDOG_ID wd = <span class="fn">wdCreate</span>();
+<span class="fn">wdStart</span>(wd, <span class="fn">sysClkRateGet</span>() * <span class="num">2</span>, (FUNCPTR)onTimeout, <span class="num">0</span>);
+<span class="cmt">/* ... if operation succeeds early: */</span>
+<span class="fn">wdCancel</span>(wd);</code></pre>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 12 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-13">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · SEC 9.3.4</span>
+    <h1>Inter-Process Communication (IPC): The Big Picture</h1>
+    <div class="subtitle">Choosing the right VxWorks IPC primitive for synchronization vs. data transfer.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div style="display:flex;flex-direction:column;gap:16px;height:100%;">
+      <table>
+        <thead>
+          <tr>
+            <th>IPC Mechanism</th>
+            <th>Primary Purpose</th>
+            <th>Key APIs</th>
+            <th>ISR Safe?</th>
+            <th>Raj Kamal Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Binary Semaphore</strong></td>
+            <td>Fast event signaling (ISR → Task or Task → Task)</td>
+            <td><code>semBCreate</code>, <code>semGive</code>, <code>semTake</code></td>
+            <td><code>semGive</code> Yes</td>
+            <td>Ex. 9.21, Ex. 11.2, ACVM</td>
+          </tr>
+          <tr>
+            <td><strong>Mutex Semaphore</strong></td>
+            <td>Mutual exclusion for shared buffers/hardware + priority inheritance</td>
+            <td><code>semMCreate</code>, <code>semTake</code>, <code>semGive</code></td>
+            <td><strong>No</strong> (Tasks only)</td>
+            <td>Ex. 9.22, Ex. 11.2, ACVM</td>
+          </tr>
+          <tr>
+            <td><strong>Counting Semaphore</strong></td>
+            <td>Track resource count / bounded buffer slots</td>
+            <td><code>semCCreate</code>, <code>semGive</code>, <code>semTake</code></td>
+            <td><code>semGive</code> Yes</td>
+            <td>Ex. 9.23</td>
+          </tr>
+          <tr>
+            <td><strong>Message Queue</strong></td>
+            <td>Send variable-length data messages (FIFO or Urgent LIFO)</td>
+            <td><code>msgQCreate</code>, <code>msgQSend</code>, <code>msgQReceive</code></td>
+            <td><code>msgQSend(NO_WAIT)</code></td>
+            <td>Ex. 9.24–9.25, Ex. 11.2, ACVM</td>
+          </tr>
+          <tr>
+            <td><strong>Named Pipe</strong></td>
+            <td>Virtual I/O byte stream + multi-stream <code>select()</code></td>
+            <td><code>pipeDrv</code>, <code>pipeDevCreate</code>, <code>open/read/write</code></td>
+            <td><code>write</code> (non-block)</td>
+            <td>Ex. 9.26 (Kernel DKM)</td>
+          </tr>
+          <tr>
+            <td><strong>Signal</strong></td>
+            <td>Async exception / urgent software interrupt to a task</td>
+            <td><code>signal()</code>, <code>sigaction()</code>, <code>kill()</code></td>
+            <td>Yes</td>
+            <td>Sec. 9.3.4</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="grid-3">
+        <div class="callout"><strong>Need to signal "Data Ready"?</strong><br>Use a <strong>Binary Semaphore</strong>.</div>
+        <div class="callout amber"><strong>Need to protect a shared struct?</strong><br>Use a <strong>Mutex</strong> (<code>SEM_INVERSION_SAFE</code>).</div>
+        <div class="callout teal"><strong>Need to send actual bytes/structs?</strong><br>Use a <strong>Message Queue</strong> or <strong>Pipe</strong>.</div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 13 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-14">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · EXAMPLE 9.21</span>
+    <h1>Binary Semaphore (semBCreate): Event Synchronization</h1>
+    <div class="subtitle">Think of a binary semaphore as a 1-bit event flag: Empty (0) or Full (1).</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 520 350" width="100%" height="100%">
+          <defs>
+            <marker id="a14" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+            </marker>
+          </defs>
+          <rect x="25" y="40" width="160" height="80" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="105" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">tReadPortA (Producer)</text>
+          <text x="105" y="90" text-anchor="middle" font-size="11" fill="#0c4a6e">Reads byte from Port A</text>
+          <text x="105" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7">Calls semGive(semB)</text>
+
+          <rect x="200" y="150" width="120" height="60" rx="30" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="260" y="176" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">semBFlag</text>
+          <text x="260" y="194" text-anchor="middle" font-size="10.5" fill="#78350f">EMPTY → FULL</text>
+
+          <rect x="335" y="40" width="160" height="80" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+          <text x="415" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">tMsgPortA (Consumer)</text>
+          <text x="415" y="90" text-anchor="middle" font-size="11" fill="#134e4a">Blocked on semTake()</text>
+          <text x="415" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#0d9488">Wakes up &amp; resets to EMPTY</text>
+
+          <path d="M 105 120 L 105 180 L 194 180" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a14)"/>
+          <path d="M 320 180 L 415 180 L 415 126" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#a14)"/>
+
+          <rect x="25" y="238" width="470" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="260" y="260" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Creation Options</text>
+          <text x="45" y="282" font-size="11" fill="#334155">• <strong>Initial State:</strong> <code>SEM_EMPTY</code> (wait for event) or <code>SEM_FULL</code> (available now)</text>
+          <text x="45" y="302" font-size="11" fill="#334155">• <strong>Wait Queue:</strong> <code>SEM_Q_PRIORITY</code> (highest-prio wakes first) or <code>SEM_Q_FIFO</code></text>
+          <text x="45" y="320" font-size="11" fill="#334155">• <strong>Broadcast:</strong> <code>semFlush(semId)</code> unblocks ALL waiting tasks at once!</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* Create empty binary semaphore (Ex 9.21) */</span>
+semBCharIntrFlagID = <span class="fn">semBCreate</span>(SEM_Q_PRIORITY, SEM_EMPTY);
+
+<span class="cmt">/* Producer / ISR signals event: */</span>
+<span class="fn">semGive</span>(semBCharIntrFlagID);
+
+<span class="cmt">/* Consumer waits forever (or NO_WAIT / N ticks): */</span>
+<span class="kw">if</span> (<span class="fn">semTake</span>(semBCharIntrFlagID, WAIT_FOREVER) == OK) {
+    <span class="cmt">/* Process event! Semaphore is now EMPTY again */</span>
+}</code></pre>
+        <div class="card b-blue">
+          <h3>Key Takeaway for Beginners</h3>
+          <p>Multiple <code>semGive()</code> calls on an already-FULL binary semaphore do <strong>not</strong> stack up — it stays 1 (FULL). If you need to count events, use a <strong>Counting Semaphore</strong>.</p>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 14 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-15">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · EXAMPLE 9.22</span>
+    <h1>Mutex Semaphore & Solving Priority Inversion</h1>
+    <div class="subtitle">Mutexes add ownership, recursive locking, deletion safety, and priority inheritance.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 530 360" width="100%" height="100%">
+          <text x="265" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">The Priority Inversion Problem</text>
+          <rect x="20" y="32" width="490" height="140" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+          <text x="34" y="58" font-size="11" font-weight="700" fill="#dc2626">High (H)</text>
+          <text x="34" y="96" font-size="11" font-weight="700" fill="#d97706">Med (M)</text>
+          <text x="34" y="134" font-size="11" font-weight="700" fill="#0284c7">Low (L)</text>
+
+          <rect x="100" y="118" width="60" height="22" rx="4" fill="#0284c7"/>
+          <text x="130" y="133" text-anchor="middle" font-size="9.5" fill="#fff">Has Key</text>
+          <rect x="160" y="42" width="35" height="22" rx="4" fill="#dc2626"/>
+          <text x="177" y="57" text-anchor="middle" font-size="9.5" fill="#fff">Blocked</text>
+          <rect x="195" y="80" width="190" height="22" rx="4" fill="#d97706"/>
+          <text x="290" y="95" text-anchor="middle" font-size="10" fill="#fff">M preempts L! H is stuck waiting!</text>
+          <rect x="385" y="118" width="45" height="22" rx="4" fill="#0284c7"/>
+          <rect x="430" y="42" width="60" height="22" rx="4" fill="#dc2626"/>
+          <text x="460" y="57" text-anchor="middle" font-size="9.5" fill="#fff">H runs</text>
+
+          <text x="265" y="198" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">VxWorks Fix: SEM_INVERSION_SAFE</text>
+          <rect x="20" y="208" width="490" height="136" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+          <text x="34" y="236" font-size="11" font-weight="700" fill="#dc2626">High (H)</text>
+          <text x="34" y="274" font-size="11" font-weight="700" fill="#d97706">Med (M)</text>
+          <text x="34" y="312" font-size="11" font-weight="700" fill="#0284c7">Low (L)</text>
+
+          <rect x="100" y="296" width="60" height="22" rx="4" fill="#0284c7"/>
+          <text x="130" y="311" text-anchor="middle" font-size="9.5" fill="#fff">Has Key</text>
+          <rect x="160" y="296" width="95" height="22" rx="4" fill="#0d9488"/>
+          <text x="207" y="311" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">L inherits H prio!</text>
+          <rect x="255" y="220" width="95" height="22" rx="4" fill="#dc2626"/>
+          <text x="302" y="235" text-anchor="middle" font-size="9.5" fill="#fff">H runs immediately</text>
+          <rect x="350" y="258" width="120" height="22" rx="4" fill="#d97706"/>
+          <text x="410" y="273" text-anchor="middle" font-size="9.5" fill="#fff">M runs after H</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* Ex 9.22: Priority-safe &amp; Delete-safe Mutex */</span>
+semMReadPortAKey = <span class="fn">semMCreate</span>(
+    SEM_Q_PRIORITY | SEM_INVERSION_SAFE | SEM_DELETE_SAFE
+);
+
+<span class="fn">semTake</span>(semMReadPortAKey, WAIT_FOREVER);
+<span class="fn">snprintf</span>(sharedBuffer, <span class="kw">sizeof</span>(sharedBuffer), <span class="str">"PORT_A:%s"</span>, s);
+<span class="fn">semGive</span>(semMReadPortAKey);</code></pre>
+        <div class="card b-teal">
+          <h3>Mutex Rules (Raj Kamal p. 467)</h3>
+          <ul>
+            <li><strong>Same-task ownership:</strong> Only the task that called <code>semTake()</code> can call <code>semGive()</code>.</li>
+            <li><strong><code>SEM_INVERSION_SAFE</code>:</strong> Requires <code>SEM_Q_PRIORITY</code>. Temporarily boosts the holder's priority to match the highest waiter.</li>
+            <li><strong>Never call <code>semFlush()</code></strong> on a mutex (illegal!).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 15 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-16">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · EXAMPLE 9.23</span>
+    <h1>Counting Semaphore (semCCreate): Token Counter</h1>
+    <div class="subtitle">Tracks multiple identical resources or queued items with an integer counter.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 520 350" width="100%" height="100%">
+          <defs>
+            <marker id="a16" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+            </marker>
+          </defs>
+          <rect x="25" y="45" width="150" height="75" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="100" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">Producer Task</text>
+          <text x="100" y="96" text-anchor="middle" font-size="11" fill="#0c4a6e">semGive(semCCountID)</text>
+
+          <rect x="205" y="35" width="110" height="190" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="260" y="58" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">Token Bucket</text>
+          <rect x="225" y="74" width="70" height="26" rx="5" fill="#d97706"/>
+          <text x="260" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Token 3</text>
+          <rect x="225" y="108" width="70" height="26" rx="5" fill="#d97706"/>
+          <text x="260" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Token 2</text>
+          <rect x="225" y="142" width="70" height="26" rx="5" fill="#d97706"/>
+          <text x="260" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Token 1</text>
+          <text x="260" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">count = 3</text>
+
+          <rect x="345" y="45" width="150" height="75" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+          <text x="420" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">Consumer Task</text>
+          <text x="420" y="96" text-anchor="middle" font-size="11" fill="#134e4a">semTake(semCCountID)</text>
+
+          <line x1="175" y1="82" x2="200" y2="82" stroke="#0284c7" stroke-width="2" marker-end="url(#a16)"/>
+          <line x1="315" y1="82" x2="340" y2="82" stroke="#0d9488" stroke-width="2" marker-end="url(#a16)"/>
+
+          <rect x="25" y="250" width="470" height="80" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="260" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">How Count Changes</text>
+          <text x="45" y="296" font-size="11" fill="#334155">• <code>semGive()</code> → increments count (+1). Never blocks.</text>
+          <text x="45" y="315" font-size="11" fill="#334155">• <code>semTake()</code> → decrements count (-1) if count &gt; 0; blocks if count == 0.</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* Ex 9.23: Create counting semaphore with initial count = 0 */</span>
+semCCountID = <span class="fn">semCCreate</span>(SEM_Q_FIFO, <span class="num">0</span>);
+
+<span class="cmt">/* Producer adds 1 item &amp; increments token count: */</span>
+<span class="fn">semGive</span>(semCCountID);
+
+<span class="cmt">/* Consumer takes 1 token (blocks only when count == 0): */</span>
+<span class="fn">semTake</span>(semCCountID, WAIT_FOREVER);</code></pre>
+        <div class="card b-amber">
+          <h3>Bounded Buffer Note (Raj Kamal p. 469)</h3>
+          <p>VxWorks <code>semCCreate</code> does not enforce an upper limit by itself. When implementing a fixed-size ring buffer, track <code>COUNT_LIMIT</code> in your producer code (as shown in <code>ex9_21_to_9_25_rtos_basics.c</code>) before calling <code>semGive()</code>.</p>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 16 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-17">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · EXAMPLES 9.24–9.25</span>
+    <h1>Message Queues (msgQLib.h): Passing Data Safely</h1>
+    <div class="subtitle">Unlike semaphores (signals only), message queues copy actual byte payloads between tasks.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 530 350" width="100%" height="100%">
+          <defs>
+            <marker id="a17" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#7c3aed"/>
+            </marker>
+          </defs>
+          <rect x="20" y="35" width="135" height="65" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="87" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Sender Task</text>
+          <text x="87" y="80" text-anchor="middle" font-size="10.5" fill="#0c4a6e">msgQSend()</text>
+
+          <!-- Queue -->
+          <rect x="175" y="135" width="180" height="70" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+          <text x="265" y="124" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">portAInputID (10 × 64B)</text>
+          <rect x="186" y="148" width="48" height="44" rx="5" fill="#dc2626"/>
+          <text x="210" y="174" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">URGENT</text>
+          <rect x="241" y="148" width="48" height="44" rx="5" fill="#7c3aed"/>
+          <text x="265" y="174" text-anchor="middle" font-size="10" fill="#fff">Msg 1</text>
+          <rect x="296" y="148" width="48" height="44" rx="5" fill="#7c3aed"/>
+          <text x="320" y="174" text-anchor="middle" font-size="10" fill="#fff">Msg 2</text>
+
+          <!-- Urgent arrow to front -->
+          <path d="M 87 100 L 87 165 L 170 165" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a17)"/>
+          <text x="128" y="155" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">MSG_PRI_URGENT</text>
+          <text x="128" y="182" text-anchor="middle" font-size="9.5" fill="#5b21b6">(Front / LIFO)</text>
+
+          <!-- Normal arrow to tail -->
+          <path d="M 155 68 L 320 68 L 320 130" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#a17)"/>
+          <text x="245" y="58" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b21b6">MSG_PRI_NORMAL (Tail / FIFO)</text>
+
+          <!-- Receiver -->
+          <rect x="375" y="35" width="135" height="65" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="442" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Receiver Task</text>
+          <text x="442" y="80" text-anchor="middle" font-size="10.5" fill="#134e4a">msgQReceive()</text>
+          <path d="M 210 205 L 210 235 L 442 235 L 442 106" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#a17)"/>
+
+          <rect x="20" y="258" width="490" height="72" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="265" y="280" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Why Message Queues Shine in VxWorks</text>
+          <text x="40" y="302" font-size="11" fill="#334155">• Variable-length byte copy (up to <code>maxMsgLength</code>) — safe across RTP boundaries.</text>
+          <text x="40" y="320" font-size="11" fill="#334155">• Full-duplex communication? Create two queues (one per direction).</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* Ex 9.24 - 9.25: Create queue for 10 msgs of max 64 bytes */</span>
+portAInputID = <span class="fn">msgQCreate</span>(MAX_MSGS, MAX_MSG_LEN, MSG_Q_FIFO);
+
+<span class="cmt">/* Send string (timeout: WAIT_FOREVER or NO_WAIT for ISR) */</span>
+<span class="fn">msgQSend</span>(portAInputID, (<span class="kw">char</span> *)sample, strlen(sample)+<span class="num">1</span>,
+         WAIT_FOREVER, MSG_PRI_NORMAL);
+
+<span class="cmt">/* Receive returns byte count or ERROR */</span>
+<span class="kw">int</span> n = <span class="fn">msgQReceive</span>(portAInputID, buf, <span class="kw">sizeof</span>(buf), WAIT_FOREVER);</code></pre>
+        <div class="callout">
+          <strong>Pro Trick (used in Ch. 11!):</strong> Posting with <code>MSG_PRI_URGENT</code> jumps to the front of the queue — ideal for urgent errors or prepending protocol headers!
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 17 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-18">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · EXAMPLE 9.26</span>
+    <h1>Named Pipes (pipeDrv) & select(): Virtual I/O IPC</h1>
+    <div class="subtitle">Pipes behave like files/devices (open, read, write, select) — ideal for kernel DKMs.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2-wide-left">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 580 350" width="100%" height="100%">
+          <defs>
+            <marker id="a18" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#0d9488"/>
+            </marker>
+          </defs>
+          <rect x="20" y="45" width="145" height="75" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="92" y="75" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">Writer Task / ISR</text>
+          <text x="92" y="96" text-anchor="middle" font-size="11" font-family="monospace" fill="#0c4a6e">write(fd, info, len)</text>
+
+          <rect x="205" y="35" width="170" height="95" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+          <text x="290" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#34d399">/pipe/pipeUserInfo</text>
+          <text x="290" y="80" text-anchor="middle" font-size="10.5" fill="#cbd5e1">pipeDrv() Virtual I/O</text>
+          <text x="290" y="98" text-anchor="middle" font-size="10.5" fill="#fbbf24">4 msgs × 32 bytes FIFO</text>
+          <text x="290" y="116" text-anchor="middle" font-size="10" fill="#94a3b8">File Descriptor: fd</text>
+
+          <rect x="415" y="45" width="145" height="75" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+          <text x="487" y="75" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">Reader Task</text>
+          <text x="487" y="96" text-anchor="middle" font-size="11" font-family="monospace" fill="#134e4a">read(fd, buf, 32)</text>
+
+          <line x1="165" y1="82" x2="199" y2="82" stroke="#0d9488" stroke-width="2" marker-end="url(#a18)"/>
+          <line x1="375" y1="82" x2="409" y2="82" stroke="#0d9488" stroke-width="2" marker-end="url(#a18)"/>
+
+          <!-- select() -->
+          <rect x="20" y="165" width="540" height="160" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="290" y="190" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Waiting on Multiple Devices with select()</text>
+          <rect x="45" y="208" width="145" height="44" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="117" y="234" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">Pipe fd (bit n)</text>
+          <rect x="45" y="264" width="145" height="44" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+          <text x="117" y="290" text-anchor="middle" font-size="11" font-weight="600" fill="#4c1d95">Socket / Serial fd</text>
+
+          <rect x="235" y="226" width="135" height="62" rx="8" fill="#7c3aed"/>
+          <text x="302" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">FD_SET &amp; select()</text>
+          <text x="302" y="272" text-anchor="middle" font-size="10" fill="#ede9fe">Wakes on first ready fd</text>
+
+          <rect x="405" y="226" width="135" height="62" rx="8" fill="#0d9488"/>
+          <text x="472" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">FD_ISSET(fd)</text>
+          <text x="472" y="272" text-anchor="middle" font-size="10" fill="#ccfbf1">Read only ready device</text>
+
+          <line x1="190" y1="230" x2="229" y2="248" stroke="#7c3aed" stroke-width="2" marker-end="url(#a18)"/>
+          <line x1="190" y1="286" x2="229" y2="266" stroke="#7c3aed" stroke-width="2" marker-end="url(#a18)"/>
+          <line x1="370" y1="257" x2="399" y2="257" stroke="#0d9488" stroke-width="2" marker-end="url(#a18)"/>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* rajkamal_source/ex9_26_pipe_dkm.c (Kernel DKM!) */</span>
+<span class="fn">pipeDrv</span>();
+<span class="fn">pipeDevCreate</span>(<span class="str">"/pipe/pipeUserInfo"</span>, <span class="num">4</span>, <span class="num">32</span>);
+fd = <span class="fn">open</span>(<span class="str">"/pipe/pipeUserInfo"</span>, O_RDWR, <span class="num">0</span>);
+<span class="fn">write</span>(fd, info, strlen(info) + <span class="num">1</span>);
+
+FD_ZERO(&amp;readFds); FD_SET(fd, &amp;readFds);
+<span class="kw">if</span> (<span class="fn">select</span>(fd + <span class="num">1</span>, &amp;readFds, NULL, NULL, NULL) &gt; <span class="num">0</span>)
+    numRead = <span class="fn">read</span>(fd, buf, <span class="kw">sizeof</span>(buf));</code></pre>
+        <div class="callout amber">
+          <strong>Kernel-Space Only:</strong> <code>pipeDrv()</code> &amp; <code>pipeDevCreate()</code> are kernel APIs, so Ex. 9.26 is built as a <strong>DKM (<code>.out</code>)</strong> and run from the <code>-></code> kernel shell!
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 18 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-19">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 9 · HANDS-ON SYNTHESIS</span>
+    <h1>Putting Ch. 9 Together: ex9_21_to_9_25_rtos_basics.c</h1>
+    <div class="subtitle">How 2 tasks and 4 IPC objects collaborate in our runnable VxWorks 7 RTP example.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="card diagram-card" style="height:100%;padding:14px;">
+      <svg viewBox="0 0 1100 410" width="100%" height="100%">
+        <defs>
+          <marker id="a19" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+        <!-- Producer -->
+        <rect x="40" y="60" width="270" height="270" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.5"/>
+        <text x="175" y="92" text-anchor="middle" font-size="16" font-weight="800" fill="#0369a1">tReadPortA (Prio 105)</text>
+        <text x="175" y="114" text-anchor="middle" font-size="11.5" fill="#475569">Produces 5 items ("HELLO".."DONE")</text>
+        <rect x="65" y="135" width="220" height="36" rx="6" fill="#fff" stroke="#7dd3fc"/>
+        <text x="175" y="158" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">1. Lock Mutex → write sharedBuffer</text>
+        <rect x="65" y="182" width="220" height="36" rx="6" fill="#fff" stroke="#7dd3fc"/>
+        <text x="175" y="205" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">2. semGive(semBCharIntrFlagID)</text>
+        <rect x="65" y="229" width="220" height="36" rx="6" fill="#fff" stroke="#7dd3fc"/>
+        <text x="175" y="252" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">3. semGive(semCCountID)</text>
+        <rect x="65" y="276" width="220" height="36" rx="6" fill="#fff" stroke="#7dd3fc"/>
+        <text x="175" y="299" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">4. msgQSend(portAInputID)</text>
+
+        <!-- 4 IPC Objects in Center -->
+        <rect x="420" y="55" width="260" height="62" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="550" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e">semMReadPortAKey (Mutex)</text>
+        <text x="550" y="102" text-anchor="middle" font-size="11" fill="#78350f">Protects sharedBuffer[128]</text>
+
+        <rect x="420" y="138" width="260" height="62" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+        <text x="550" y="165" text-anchor="middle" font-size="13" font-weight="800" fill="#991b1b">semBCharIntrFlagID (Binary)</text>
+        <text x="550" y="185" text-anchor="middle" font-size="11" fill="#7f1d1d">Signals "new port data ready"</text>
+
+        <rect x="420" y="221" width="260" height="62" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <text x="550" y="248" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">semCCountID (Counting)</text>
+        <text x="550" y="268" text-anchor="middle" font-size="11" fill="#0c4a6e">Counts unread items (init = 0)</text>
+
+        <rect x="420" y="304" width="260" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+        <text x="550" y="331" text-anchor="middle" font-size="13" font-weight="800" fill="#5b21b6">portAInputID (Msg Queue)</text>
+        <text x="550" y="351" text-anchor="middle" font-size="11" fill="#4c1d95">Carries string payload (10 × 64B)</text>
+
+        <!-- Arrows -->
+        <line x1="310" y1="153" x2="414" y2="86" stroke="#0284c7" stroke-width="2" marker-end="url(#a19)"/>
+        <line x1="310" y1="200" x2="414" y2="169" stroke="#0284c7" stroke-width="2" marker-end="url(#a19)"/>
+        <line x1="310" y1="247" x2="414" y2="252" stroke="#0284c7" stroke-width="2" marker-end="url(#a19)"/>
+        <line x1="310" y1="294" x2="414" y2="335" stroke="#0284c7" stroke-width="2" marker-end="url(#a19)"/>
+
+        <!-- Consumer -->
+        <rect x="790" y="60" width="270" height="270" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.5"/>
+        <text x="925" y="92" text-anchor="middle" font-size="16" font-weight="800" fill="#0f766e">tMsgPortA (Prio 110)</text>
+        <text x="925" y="114" text-anchor="middle" font-size="11.5" fill="#475569">Consumes &amp; prints 5 items</text>
+        <rect x="815" y="135" width="220" height="36" rx="6" fill="#fff" stroke="#5eead4"/>
+        <text x="925" y="158" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">1. semTake(semBCharIntrFlagID)</text>
+        <rect x="815" y="182" width="220" height="36" rx="6" fill="#fff" stroke="#5eead4"/>
+        <text x="925" y="205" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">2. semTake(semCCountID)</text>
+        <rect x="815" y="229" width="220" height="36" rx="6" fill="#fff" stroke="#5eead4"/>
+        <text x="925" y="252" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">3. Lock Mutex → print sharedBuffer</text>
+        <rect x="815" y="276" width="220" height="36" rx="6" fill="#fff" stroke="#5eead4"/>
+        <text x="925" y="299" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">4. msgQReceive(portAInputID)</text>
+
+        <line x1="680" y1="86" x2="784" y2="247" stroke="#0d9488" stroke-width="2" marker-end="url(#a19)"/>
+        <line x1="680" y1="169" x2="784" y2="153" stroke="#0d9488" stroke-width="2" marker-end="url(#a19)"/>
+        <line x1="680" y1="252" x2="784" y2="200" stroke="#0d9488" stroke-width="2" marker-end="url(#a19)"/>
+        <line x1="680" y1="335" x2="784" y2="294" stroke="#0d9488" stroke-width="2" marker-end="url(#a19)"/>
+      </svg>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 19 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-20">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 10 · RTOS LANDSCAPE</span>
+    <h1>Where VxWorks Fits: VxWorks vs. OSEK vs. RT-Linux</h1>
+    <div class="subtitle">Chapter 10 covers Windows CE, OSEK/VDX, and Real-Time Linux — here is how they compare.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div style="display:flex;flex-direction:column;gap:16px;height:100%;">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>VxWorks (Ch. 9)</th>
+            <th>OSEK / VDX (Ch. 10.2)</th>
+            <th>Real-Time Linux (Ch. 10.3)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Primary Domain</strong></td>
+            <td>Aerospace, defense, telecom, industrial robotics, medical</td>
+            <td>Automotive ECUs (engine, ABS, airbags, CAN bus)</td>
+            <td>Industrial gateways, multimedia, edge servers</td>
+          </tr>
+          <tr>
+            <td><strong>Task Creation</strong></td>
+            <td>Dynamic at runtime (<code>taskSpawn</code>, <code>taskDelete</code>)</td>
+            <td><strong>Static only</strong> (configured at compile time — no <code>delete</code> bugs!)</td>
+            <td>Dynamic POSIX threads (<code>pthread_create</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Scheduling</strong></td>
+            <td>256 priorities + optional Round-Robin + POSIX</td>
+            <td>Conformance classes BCC1/BCC2 &amp; ECC1/ECC2</td>
+            <td>SCHED_FIFO / SCHED_RR + RTOS microkernel/PREEMPT_RT</td>
+          </tr>
+          <tr>
+            <td><strong>Memory &amp; Footprint</strong></td>
+            <td>Very small, scalable microkernel (KB–MB)</td>
+            <td>Ultra-tiny (few KB RAM/ROM on 8/16/32-bit MCUs)</td>
+            <td>Larger (tens of MB RAM, MMU required)</td>
+          </tr>
+          <tr>
+            <td><strong>Standardization</strong></td>
+            <td>Wind River native + POSIX 1003.1b</td>
+            <td>ISO 17356 / MISRA-C automotive standard</td>
+            <td>POSIX / Linux ecosystem</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout teal">
+        <strong>Why engineers pick VxWorks:</strong> It bridges the gap between tiny static RTOSes (like OSEK/µC/OS-II) and heavy general-purpose OSes (Linux/Windows) — giving you dynamic tasks, full TCP/IP, and hard real-time determinism.
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 20 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-21">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 11 · CASE STUDY 1</span>
+    <h1>ACVM (Vending Machine): System & Hardware Ports</h1>
+    <div class="subtitle">Raj Kamal Ch. 11.1 models an Automatic Chocolate/Coffee Vending Machine with RTOS tasks.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 530 360" width="100%" height="100%">
+          <defs>
+            <marker id="a21" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#475569"/>
+            </marker>
+          </defs>
+          <!-- Coin Sorter -->
+          <rect x="25" y="25" width="210" height="105" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="130" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e">Mechanical Coin Sorter</text>
+          <rect x="40" y="64" width="52" height="46" rx="5" fill="#fff" stroke="#d97706"/>
+          <text x="66" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Port_1</text>
+          <text x="66" y="100" text-anchor="middle" font-size="9.5" fill="#92400e">1 unit</text>
+          <rect x="104" y="64" width="52" height="46" rx="5" fill="#fff" stroke="#d97706"/>
+          <text x="130" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Port_2</text>
+          <text x="130" y="100" text-anchor="middle" font-size="9.5" fill="#92400e">2 units</text>
+          <rect x="168" y="64" width="52" height="46" rx="5" fill="#fff" stroke="#d97706"/>
+          <text x="194" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Port_5</text>
+          <text x="194" y="100" text-anchor="middle" font-size="9.5" fill="#92400e">5 units</text>
+
+          <!-- MCU / VxWorks -->
+          <rect x="140" y="165" width="250" height="75" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <text x="265" y="195" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">VxWorks RTOS Controller</text>
+          <text x="265" y="216" text-anchor="middle" font-size="11" fill="#cbd5e1">5 Concurrent Tasks + Semaphores + Queues</text>
+
+          <!-- User I/O -->
+          <rect x="295" y="25" width="210" height="105" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="400" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">User Interface</text>
+          <rect x="315" y="64" width="170" height="24" rx="4" fill="#fff" stroke="#38bdf8"/>
+          <text x="400" y="80" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0c4a6e">LCD Display (Port_Display)</text>
+          <rect x="315" y="94" width="170" height="24" rx="4" fill="#fff" stroke="#38bdf8"/>
+          <text x="400" y="110" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0c4a6e">Keypad / TCP (sim_host.py)</text>
+
+          <!-- Output Actuators -->
+          <rect x="25" y="275" width="145" height="65" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="97" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Port_Deliver</text>
+          <text x="97" y="320" text-anchor="middle" font-size="10" fill="#134e4a">Dispenses Drink/Choc</text>
+
+          <rect x="192" y="275" width="145" height="65" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="264" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">Port_ExcessRefund</text>
+          <text x="264" y="320" text-anchor="middle" font-size="10" fill="#4c1d95">Returns extra change</text>
+
+          <rect x="360" y="275" width="145" height="65" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+          <text x="432" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">Port_Refund</text>
+          <text x="432" y="320" text-anchor="middle" font-size="10" fill="#7f1d1d">Timeout / cancel refund</text>
+
+          <line x1="130" y1="130" x2="200" y2="162" stroke="#475569" stroke-width="2" marker-end="url(#a21)"/>
+          <line x1="400" y1="130" x2="330" y2="162" stroke="#475569" stroke-width="2" marker-end="url(#a21)"/>
+          <line x1="200" y1="240" x2="110" y2="270" stroke="#475569" stroke-width="2" marker-end="url(#a21)"/>
+          <line x1="265" y1="240" x2="265" y2="270" stroke="#475569" stroke-width="2" marker-end="url(#a21)"/>
+          <line x1="330" y1="240" x2="420" y2="270" stroke="#475569" stroke-width="2" marker-end="url(#a21)"/>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card b-amber">
+          <h3>ACVM Functional Requirements</h3>
+          <ul>
+            <li>Accepts coins of denominations <strong>1, 2, and 5</strong> via coin ports.</li>
+            <li>Items: Espresso (<strong>5</strong>), Latte/Choc (<strong>8</strong>), Hot Choc (<strong>10</strong>).</li>
+            <li>Once <code>amount &gt;= itemCost</code>, dispenses the item and refunds any excess change (<code>amount - itemCost</code>).</li>
+            <li>Displays live status messages on the 3-line LCD (and over TCP to <code>sim_host.py</code>).</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <strong>Why use an RTOS here?</strong> Coin reading, electromechanical dispensing (slow delay), change refunding, and LCD updates must happen cleanly without freezing user input!
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 21 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-22">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 11 · ACVM DESIGN</span>
+    <h1>ACVM Software Architecture: 5-Task Decomposition</h1>
+    <div class="subtitle">Mapping the vending machine's physical subsystems into prioritized VxWorks tasks.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="card diagram-card" style="height:100%;padding:14px;">
+      <svg viewBox="0 0 1100 395" width="100%" height="100%">
+        <defs>
+          <marker id="a22" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+        <rect x="40" y="135" width="185" height="105" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+        <text x="132" y="165" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">Task_ReadPorts</text>
+        <text x="132" y="185" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7">(main / Prio 105)</text>
+        <text x="132" y="208" text-anchor="middle" font-size="10.5" fill="#334155">Reads COIN &amp; ITEM</text>
+        <text x="132" y="224" text-anchor="middle" font-size="10.5" fill="#334155">from TCP or stdin</text>
+
+        <rect x="285" y="135" width="185" height="105" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+        <text x="377" y="165" text-anchor="middle" font-size="14" font-weight="800" fill="#92400e">Task_Collect</text>
+        <text x="377" y="185" text-anchor="middle" font-size="11" font-weight="700" fill="#d97706">Priority 108</text>
+        <text x="377" y="208" text-anchor="middle" font-size="10.5" fill="#334155">Checks amt &gt;= itemCost</text>
+        <text x="377" y="224" text-anchor="middle" font-size="10.5" fill="#334155">Triggers Deliver or LCD</text>
+
+        <rect x="530" y="135" width="185" height="105" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.5"/>
+        <text x="622" y="165" text-anchor="middle" font-size="14" font-weight="800" fill="#0f766e">Task_Deliver</text>
+        <text x="622" y="185" text-anchor="middle" font-size="11" font-weight="700" fill="#0d9488">Priority 110</text>
+        <text x="622" y="208" text-anchor="middle" font-size="10.5" fill="#334155">Dispenses item</text>
+        <text x="622" y="224" text-anchor="middle" font-size="10.5" fill="#334155">(taskDelay 30 ticks)</text>
+
+        <rect x="775" y="135" width="195" height="105" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
+        <text x="872" y="165" text-anchor="middle" font-size="14" font-weight="800" fill="#5b21b6">Task_ExcessRefund</text>
+        <text x="872" y="185" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Priority 112</text>
+        <text x="872" y="208" text-anchor="middle" font-size="10.5" fill="#334155">Computes amt - cost</text>
+        <text x="872" y="224" text-anchor="middle" font-size="10.5" fill="#334155">Refunds extra coins</text>
+
+        <line x1="225" y1="187" x2="279" y2="187" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a22)"/>
+        <line x1="470" y1="187" x2="524" y2="187" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a22)"/>
+        <line x1="715" y1="187" x2="769" y2="187" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a22)"/>
+
+        <!-- Display Task at bottom -->
+        <rect x="285" y="290" width="530" height="80" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="550" y="320" text-anchor="middle" font-size="15" font-weight="800" fill="#38bdf8">Task_Display (Priority 115)</text>
+        <text x="550" y="344" text-anchor="middle" font-size="11.5" fill="#cbd5e1">Receives all LCD strings via qDisplay, locks semDispMutex, prints [LCD] &amp; sends over TCP</text>
+
+        <line x1="377" y1="240" x2="377" y2="284" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#a22)"/>
+        <line x1="622" y1="240" x2="622" y2="284" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#a22)"/>
+        <line x1="872" y1="240" x2="760" y2="284" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#a22)"/>
+      </svg>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 22 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-23">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 11 · ACVM IPC FLOW</span>
+    <h1>ACVM Synchronization: Semaphores & Queues in Action</h1>
+    <div class="subtitle">Inside rajkamal_source/acvm_vending_vxworks.c — how tasks coordinate without race conditions.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2-wide-left">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* 1. Task_Collect checks amount from qAmount */</span>
+<span class="kw">if</span> (amt &gt;= itemCost) {
+    <span class="fn">postDisplay</span>(<span class="str">"WAIT: Preparing your order..."</span>);
+    <span class="fn">msgQSend</span>(qAmount, &amp;amt, <span class="kw">sizeof</span>(amt), WAIT_FOREVER, MSG_PRI_URGENT);
+    <span class="fn">semGive</span>(semDeliver);  <span class="cmt">/* Wake Task_Deliver */</span>
+}
+
+<span class="cmt">/* 2. Task_Deliver dispenses &amp; wakes Task_ExcessRefund */</span>
+<span class="fn">semTake</span>(semDeliver, <span class="num">20</span>);
+<span class="fn">taskDelay</span>(<span class="num">30</span>);
+<span class="fn">postDisplay</span>(<span class="str">"DISPENSED: Enjoy! Checking change..."</span>);
+<span class="fn">semGive</span>(semExcessRefund);</code></pre>
+        <div class="card b-teal">
+          <h3>Why <code>semDispMutex</code>?</h3>
+          <p>Multiple tasks call <code>postDisplay()</code> concurrently. Putting strings into <code>qDisplay</code> serializes them, and <code>semDispMutex</code> ensures the TCP socket <code>send()</code> + console <code>printf()</code> never interleave.</p>
+        </div>
+      </div>
+      <div class="card b-blue">
+        <h3>ACVM IPC Inventory</h3>
+        <ul>
+          <li><code>qAmount</code> (MsgQ, 8 × <code>int</code>): Passes total coins inserted from <code>main</code> → <code>tCollect</code> → <code>tRefund</code>.</li>
+          <li><code>qDisplay</code> (MsgQ, 16 × 96B): Centralizes all LCD messages to <code>tDisplay</code>.</li>
+          <li><code>semDeliver</code> (Binary): Triggers electromechanical dispensing.</li>
+          <li><code>semExcessRefund</code> (Binary): Ensures refund only happens <em>after</em> delivery completes!</li>
+          <li><code>semDispMutex</code> (Mutex): <code>SEM_INVERSION_SAFE</code> lock around LCD/TCP output.</li>
+        </ul>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 23 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-24">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 11 · EXAMPLE 11.2</span>
+    <h1>Case Study 2: 6-Task TCP/IP Protocol Pipeline</h1>
+    <div class="subtitle">Modeling how an OS network stack transforms an application string into a transmitted frame.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="card diagram-card" style="height:100%;padding:14px;">
+      <svg viewBox="0 0 1120 390" width="100%" height="100%">
+        <defs>
+          <marker id="a24" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+        <!-- 6 Tasks -->
+        <rect x="20" y="130" width="155" height="110" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <text x="97" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">1. Task_StrCheck</text>
+        <text x="97" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7">Prio 120</text>
+        <text x="97" y="205" text-anchor="middle" font-size="10.5" fill="#334155">Validates app</text>
+        <text x="97" y="220" text-anchor="middle" font-size="10.5" fill="#334155">string availability</text>
+
+        <rect x="205" y="130" width="155" height="110" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+        <text x="282" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">2. Task_OutStream</text>
+        <text x="282" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#0d9488">Prio 121</text>
+        <text x="282" y="205" text-anchor="middle" font-size="10.5" fill="#334155">Pads &amp; queues</text>
+        <text x="282" y="220" text-anchor="middle" font-size="10.5" fill="#334155">to qStreamInputID</text>
+
+        <!-- Transport Fork -->
+        <rect x="405" y="45" width="185" height="95" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="497" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e">3a. Task_TCPSegment</text>
+        <text x="497" y="95" text-anchor="middle" font-size="11" font-weight="700" fill="#d97706">Prio 122</text>
+        <text x="497" y="116" text-anchor="middle" font-size="10.5" fill="#78350f">20B TCP hdr + csum</text>
+
+        <rect x="405" y="225" width="185" height="95" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="497" y="255" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e">3b. Task_UDPDatagram</text>
+        <text x="497" y="275" text-anchor="middle" font-size="11" font-weight="700" fill="#d97706">Prio 122</text>
+        <text x="497" y="296" text-anchor="middle" font-size="10.5" fill="#78350f">8B UDP hdr + csum</text>
+
+        <rect x="640" y="130" width="185" height="110" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+        <text x="732" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#5b21b6">4. Task_IPPktStream</text>
+        <text x="732" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Prio 123</text>
+        <text x="732" y="205" text-anchor="middle" font-size="10.5" fill="#334155">Prepends 20B IPv4</text>
+        <text x="732" y="220" text-anchor="middle" font-size="10.5" fill="#334155">10.0.2.15 → 10.0.2.2</text>
+
+        <rect x="875" y="130" width="215" height="110" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="982" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#38bdf8">5. Task_NetworkDrv</text>
+        <text x="982" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">Prio 124</text>
+        <text x="982" y="205" text-anchor="middle" font-size="10.5" fill="#e2e8f0">Dequeues qPktInputID</text>
+        <text x="982" y="220" text-anchor="middle" font-size="10.5" fill="#e2e8f0">Prints hex frame &amp; finishes</text>
+
+        <line x1="175" y1="185" x2="199" y2="185" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a24)"/>
+        <path d="M 360 170 L 400 95" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a24)"/>
+        <path d="M 360 200 L 400 270" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a24)"/>
+        <path d="M 590 95 L 635 170" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a24)"/>
+        <path d="M 590 270 L 635 200" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#a24)"/>
+        <line x1="825" y1="185" x2="869" y2="185" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a24)"/>
+
+        <rect x="20" y="340" width="1070" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="555" y="363" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">
+          Notice the decreasing priority cascade (120 → 121 → 122 → 123 → 124): upstream validation stays responsive while downstream framing runs!
+        </text>
+      </svg>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 24 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-25">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 11 · EXAMPLE 11.2</span>
+    <h1>TCP/IP Pipeline: 8 Semaphores & 2 Queues</h1>
+    <div class="subtitle">How ex11_2_tcpip_pipeline.c prevents buffer overwrites across 6 concurrent tasks.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card b-blue">
+        <h3>The 8 Semaphores (Signal Handshakes)</h3>
+        <ul>
+          <li><code>semSTAF</code>: App → <code>StrCheck</code> ("new string ready").</li>
+          <li><code>semFlag1</code>: <code>StrCheck</code> → <code>OutStream</code> ("validated").</li>
+          <li><code>semFlag2</code>: Starts <code>SEM_FULL</code>! <code>IPPktStream</code> gives it back so <code>OutStream</code> won't overwrite in-flight packets (flow control!).</li>
+          <li><code>semTCPFlag</code> / <code>semUDPFlag</code>: Selects TCP or UDP path.</li>
+          <li><code>semPktFlag</code>: Transport → <code>IPPktStream</code>.</li>
+          <li><code>semFinishFlag</code>: <code>NetworkDrv</code> → App ("frame sent").</li>
+          <li><code>semMKey1</code>: Mutex protecting <code>qStreamInputID</code>.</li>
+        </ul>
+      </div>
+      <div class="card diagram-card">
+        <svg viewBox="0 0 520 355" width="100%" height="100%">
+          <defs>
+            <marker id="a25" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="#0d9488"/>
+            </marker>
+          </defs>
+          <text x="260" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Flow-Control Loop (semFlag2)</text>
+          <rect x="40" y="45" width="190" height="72" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+          <text x="135" y="75" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">Task_OutStream</text>
+          <text x="135" y="96" text-anchor="middle" font-size="10.5" fill="#134e4a">semTake(semFlag2)</text>
+
+          <rect x="290" y="45" width="190" height="72" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+          <text x="385" y="75" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">Task_IPPktStream</text>
+          <text x="385" y="96" text-anchor="middle" font-size="10.5" fill="#4c1d95">semGive(semFlag2)</text>
+
+          <path d="M 230 70 L 284 70" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#a25)"/>
+          <path d="M 385 117 L 385 155 L 135 155 L 135 123" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#a25)"/>
+          <text x="260" y="147" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">Releases slot for next message</text>
+
+          <rect x="40" y="185" width="440" height="145" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="260" y="210" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">The 2 Message Queues</text>
+          <rect x="60" y="226" width="400" height="40" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="260" y="250" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">qStreamInputID: OutStream ↔ TCP/UDP ↔ IPPktStream</text>
+          <rect x="60" y="276" width="400" height="40" rx="6" fill="#fef3c7" stroke="#d97706"/>
+          <text x="260" y="300" text-anchor="middle" font-size="11.5" font-weight="600" fill="#92400e">qPktInputID: IPPktStream → NetworkDrv</text>
+        </svg>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 25 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-26">
+  <div class="slide-header">
+    <span class="pill ">CHAPTER 11 · PACKET LAYERING</span>
+    <h1>Packet Encapsulation & the MSG_PRI_URGENT Trick</h1>
+    <div class="subtitle">How each layer prepends its protocol header and computes a 16-bit Internet checksum.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card diagram-card">
+        <svg viewBox="0 0 530 340" width="100%" height="100%">
+          <!-- Step 1 -->
+          <text x="20" y="30" font-size="12" font-weight="700" fill="#0f766e">1. Application Payload (OutStream)</text>
+          <rect x="20" y="42" width="210" height="42" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="125" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">"TEMP=28.5C" (11 B)</text>
+
+          <!-- Step 2 -->
+          <text x="20" y="118" font-size="12" font-weight="700" fill="#92400e">2. Transport Layer (UDP / TCP + 16-bit Checksum)</text>
+          <rect x="20" y="130" width="110" height="42" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="75" y="150" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">UDP Hdr (8B)</text>
+          <text x="75" y="164" text-anchor="middle" font-size="9.5" fill="#78350f">5000 → 5001</text>
+          <rect x="132" y="130" width="210" height="42" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="237" y="156" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Payload (11 B)</text>
+
+          <!-- Step 3 -->
+          <text x="20" y="206" font-size="12" font-weight="700" fill="#5b21b6">3. Network Layer (IPv4 Header)</text>
+          <rect x="20" y="218" width="140" height="42" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="90" y="238" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">IPv4 Hdr (20B)</text>
+          <text x="90" y="252" text-anchor="middle" font-size="9.5" fill="#4c1d95">10.0.2.15 → 10.0.2.2</text>
+          <rect x="162" y="218" width="100" height="42" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="212" y="244" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">UDP (8B)</text>
+          <rect x="264" y="218" width="190" height="42" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="359" y="244" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">Payload (11 B)</text>
+
+          <rect x="20" y="282" width="490" height="44" rx="6" fill="#0f172a"/>
+          <text x="265" y="309" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#38bdf8">[5.NetDrv] Transmitting 39-byte frame: 45 00 00 27 00 00 ... (0x45 = IPv4)</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <pre><code><span class="cmt">/* Task_UDPDatagram prepends 8B header &amp; sends URGENT */</span>
+dgram[<span class="num">0</span>] = <span class="num">0x13</span>; dgram[<span class="num">1</span>] = <span class="num">0x88</span>; <span class="cmt">/* src port 5000 */</span>
+dgram[<span class="num">2</span>] = <span class="num">0x13</span>; dgram[<span class="num">3</span>] = <span class="num">0x89</span>; <span class="cmt">/* dst port 5001 */</span>
+<span class="fn">memcpy</span>(dgram + <span class="num">8</span>, payload, n);
+<span class="fn">msgQSend</span>(qStreamInputID, dgram, len,
+         WAIT_FOREVER, MSG_PRI_URGENT);
+<span class="fn">semGive</span>(semPktFlag);</code></pre>
+        <div class="card b-violet">
+          <h3>Why <code>MSG_PRI_URGENT</code>?</h3>
+          <p><code>Task_OutStream</code> and <code>Task_UDPDatagram</code> share <code>qStreamInputID</code>. Sending the framed datagram with <code>MSG_PRI_URGENT</code> puts it at the front of the queue so <code>Task_IPPktStream</code> receives it immediately!</p>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 26 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-27">
+  <div class="slide-header">
+    <span class="pill ">HANDS-ON LAB · ARCHITECTURE</span>
+    <h1>Running VxWorks 7 on QEMU + WSL2 (README.md)</h1>
+    <div class="subtitle">How your Windows/WSL2 host talks to the VxWorks 7 guest over QEMU user-mode networking.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="card diagram-card" style="height:100%;padding:14px;">
+      <svg viewBox="0 0 1100 390" width="100%" height="100%">
+        <defs>
+          <marker id="a27" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+        <!-- WSL2 Host -->
+        <rect x="30" y="30" width="440" height="330" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.5"/>
+        <text x="250" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="#0369a1">WSL2 Host (Ubuntu 24.04)</text>
+        <text x="250" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0284c7">Reachable from VxWorks at 10.0.2.2</text>
+
+        <rect x="60" y="105" width="380" height="68" rx="8" fill="#fff" stroke="#7dd3fc" stroke-width="1.5"/>
+        <text x="250" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">1. VxWorks 7 SDK (wr-cc -rtp)</text>
+        <text x="250" y="152" text-anchor="middle" font-size="11" font-family="monospace" fill="#475569">Compiles .c → ~/vx_apps/*.vxe</text>
+
+        <rect x="60" y="190" width="380" height="68" rx="8" fill="#fff" stroke="#7dd3fc" stroke-width="1.5"/>
+        <text x="250" y="215" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">2. Python FTP Server (pyftpdlib :21)</text>
+        <text x="250" y="237" text-anchor="middle" font-size="11" font-family="monospace" fill="#475569">Serves ~/vx_apps as host:vx_apps</text>
+
+        <rect x="60" y="275" width="380" height="68" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+        <text x="250" y="300" text-anchor="middle" font-size="13" font-weight="700" fill="#34d399">3. sim_host.py (TCP 0.0.0.0:5555)</text>
+        <text x="250" y="322" text-anchor="middle" font-size="11" fill="#cbd5e1">Interactive ACVM / ACC Simulator UI</text>
+
+        <!-- QEMU Guest -->
+        <rect x="630" y="30" width="440" height="330" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.5"/>
+        <text x="850" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="#0f766e">QEMU x86-64 (itl_generic_3_1_0_0)</text>
+        <text x="850" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0d9488">VxWorks Guest IP: 10.0.2.15 (gei0)</text>
+
+        <rect x="660" y="105" width="380" height="90" rx="8" fill="#fff" stroke="#5eead4" stroke-width="1.5"/>
+        <text x="850" y="132" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">VxWorks Kernel &amp; cmd Shell</text>
+        <text x="850" y="155" text-anchor="middle" font-size="11" font-family="monospace" fill="#334155">-> cmd</text>
+        <text x="850" y="175" text-anchor="middle" font-size="11" font-family="monospace" fill="#334155">[vxWorks *]# cd host:vx_apps</text>
+
+        <rect x="660" y="215" width="380" height="128" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="850" y="244" text-anchor="middle" font-size="13" font-weight="700" fill="#38bdf8">Running RTP: acvm.vxe 10.0.2.2</text>
+        <text x="850" y="268" text-anchor="middle" font-size="11" fill="#cbd5e1">• Spawns tCollect, tDeliver, tRefund, tDisplay</text>
+        <text x="850" y="288" text-anchor="middle" font-size="11" fill="#cbd5e1">• Connects TCP socket → 10.0.2.2:5555</text>
+        <text x="850" y="308" text-anchor="middle" font-size="11" fill="#34d399">• No extra QEMU hostfwd needed!</text>
+
+        <!-- Network Arrows -->
+        <line x1="440" y1="224" x2="654" y2="150" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a27)"/>
+        <text x="550" y="170" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">FTP (:21)</text>
+
+        <line x1="654" y1="305" x2="446" y2="305" stroke="#0d9488" stroke-width="2.5" marker-end="url(#a27)"/>
+        <text x="550" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">TCP (:5555)</text>
+      </svg>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 27 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-28">
+  <div class="slide-header">
+    <span class="pill ">HANDS-ON LAB · WORKFLOW</span>
+    <h1>5-Step Build & Run Workflow in WSL2</h1>
+    <div class="subtitle">Exact commands from rajkamal_source/README.md to compile and launch your first VxWorks app.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="grid-2">
+        <div class="card b-blue">
+          <h3>Step 1 &amp; 2: Prep Shell &amp; Source SDK</h3>
+          <pre><code>sudo ln -sf bash /bin/sh  <span class="cmt"># Ubuntu dash fix!</span>
+<span class="kw">cd</span> /mnt/f/ARM_EXP/qemu_vxworks/wrsdk-vxworks7-qemu-1.18.0
+<span class="fn">source</span> sdkenv.sh</code></pre>
+        </div>
+        <div class="card b-teal">
+          <h3>Step 3: Compile RTPs (<code>.vxe</code>)</h3>
+          <pre><code>mkdir -p ~/vx_apps
+wr-cc -rtp ex9_21_to_9_25_rtos_basics.c -static -o ~/vx_apps/ex9_basics.vxe
+wr-cc -rtp ex11_2_tcpip_pipeline.c      -static -o ~/vx_apps/ex11_tcpip.vxe
+wr-cc -rtp acvm_vending_vxworks.c       -static -o ~/vx_apps/acvm.vxe</code></pre>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card b-amber">
+          <h3>Step 4: Start FTP &amp; Python Simulator</h3>
+          <pre><code><span class="cmt"># Terminal 1: FTP server for host:vx_apps</span>
+sudo python3 -m pyftpdlib -p 21 -u target -P vxTarget -i 127.0.0.1 -d $HOME &amp;
+<span class="cmt"># Terminal 2: Interactive UI</span>
+python3 /mnt/f/ARM_EXP/qemu_vxworks/rajkamal_source/sim_host.py</code></pre>
+        </div>
+        <div class="card b-violet">
+          <h3>Step 5: Boot QEMU &amp; Run!</h3>
+          <pre><code>qemu-system-x86_64 -m 1024M -nographic   -kernel vxsdk/bsps/itl_generic_3_1_0_0/vxWorks   -net nic -net user,hostfwd=tcp::1534-:1534,hostfwd=tcp::2345-:2345   -append <span class="str">"bootline:fs(0,0)host:vxWorks h=10.0.2.2 e=10.0.2.15 u=target pw=vxTarget o=gei0"</span>
+<span class="cmt"># Inside VxWorks: -> cmd  |  cd host:vx_apps  |  acvm.vxe 10.0.2.2</span></code></pre>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 28 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-29">
+  <div class="slide-header">
+    <span class="pill ">BEST PRACTICES</span>
+    <h1>Common Beginner Pitfalls & How to Avoid Them</h1>
+    <div class="subtitle">Save hours of debugging with these battle-tested VxWorks 7 & QEMU tips.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card b-red">
+        <h3>RTOS &amp; C Coding Pitfalls</h3>
+        <ul>
+          <li><strong>Blocking in an ISR:</strong> Never call <code>semTake()</code>, <code>malloc()</code>, or <code>printf()</code> in an ISR or watchdog callback. Use <code>semGive()</code> or <code>msgQSend(..., NO_WAIT)</code>.</li>
+          <li><strong>Priority Inversion:</strong> Always use <code>semMCreate(SEM_Q_PRIORITY | SEM_INVERSION_SAFE)</code> for shared data, not a plain binary semaphore.</li>
+          <li><strong>Running <code>pipeDrv()</code> in an RTP:</strong> Named pipes are kernel-space APIs — build as a DKM (<code>.out</code>), not an RTP (<code>.vxe</code>).</li>
+          <li><strong>Stack Overflow:</strong> Use <code>checkStack()</code> during testing to verify your <code>taskSpawn</code> stack size (e.g., 8192 bytes) has headroom.</li>
+        </ul>
+      </div>
+      <div class="card b-amber">
+        <h3>WSL2 &amp; QEMU Environment Pitfalls</h3>
+        <ul>
+          <li><strong><code>sdkenv.sh</code> exits silently:</strong> Ubuntu's <code>/bin/sh</code> points to <code>dash</code>. Run <code>sudo ln -sf bash /bin/sh</code> first!</li>
+          <li><strong>Exiting QEMU:</strong> Use <code>-nographic</code> so <code>Ctrl+A</code> then <code>x</code> cleanly exits QEMU (or run <code>pkill -f qemu-system-x86_64</code>).</li>
+          <li><strong>FTP Connection Refused:</strong> Ensure <code>pyftpdlib</code> is running on <code>127.0.0.1:21</code> with user <code>target</code> / password <code>vxTarget</code> before running <code>cd host:vx_apps</code>.</li>
+          <li><strong>Host IP inside QEMU:</strong> Always pass <code>10.0.2.2</code> (not <code>127.0.0.1</code>) to <code>acvm.vxe</code> / <code>ex12_acc.vxe</code>!</li>
+        </ul>
+      </div>
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 29 / 30</span>
+  </div>
+</section>
+
+<section class="slide" id="slide-30">
+  <div class="slide-header">
+    <span class="pill ">WRAP-UP</span>
+    <h1>Summary & Your Next VxWorks Experiment</h1>
+    <div class="subtitle">You now have the mental model and runnable code to build real-time systems on VxWorks 7.</div>
+  </div>
+  <div class="slide-body">
+    
+    <div class="grid-2">
+      <div class="card b-blue">
+        <h3>What We Covered (Ch. 9–11)</h3>
+        <ul>
+          <li><strong>Kernel &amp; Tasks:</strong> 8 task states, TCB, <code>taskSpawn</code>, 256 priorities, preemptive + round-robin scheduling.</li>
+          <li><strong>Real-Time Safety:</strong> ISR rules, watchdogs (<code>wdLib</code>), and <code>SEM_INVERSION_SAFE</code> mutexes.</li>
+          <li><strong>IPCs:</strong> Binary, Mutex &amp; Counting semaphores, Message Queues (<code>MSG_PRI_URGENT</code>), and Kernel Named Pipes.</li>
+          <li><strong>Case Studies:</strong> 5-task ACVM Vending Machine &amp; 6-task TCP/IP Pipeline running on QEMU + Python.</li>
+        </ul>
+      </div>
+      <div class="card b-teal">
+        <h3>Next Step: Chapter 12 — Adaptive Cruise Control!</h3>
+        <p style="margin-bottom:10px;">Try <code>rajkamal_source/ex12_1_acc_cruise_control.c</code> next! It builds a 5-task automotive ACC system with live distance &amp; target-speed control via <code>sim_host.py</code> (Mode 2).</p>
+        <pre><code>wr-cc -rtp ex12_1_acc_cruise_control.c -static -o ~/vx_apps/ex12_acc.vxe
+<span class="cmt"># In VxWorks cmd shell:</span>
+[vxWorks *]# ex12_acc.vxe 10.0.2.2</code></pre>
+      </div>
+    </div>
+    <div class="callout teal" style="text-align:center;font-size:14px;">
+      <strong>Open <code>vxworks_ch9_11_presentation.html</code> in any browser</strong> — use <code>←</code> / <code>→</code> to navigate, <code>G</code> for the 30-slide grid, or <code>F</code> for fullscreen!
+    </div>
+    
+  </div>
+  <div class="slide-footer">
+    <span>VxWorks 7 RTOS · Beginner's Guide (Raj Kamal Ch. 9–11 &amp; QEMU Lab)</span>
+    <span>Slide 30 / 30</span>
+  </div>
+</section>
+
+</div>
+
+<div id="nav-bar">
+  <button onclick="prevSlide()" title="Previous (Left Arrow)">◀ Prev</button>
+  <span id="nav-counter">1 / 30</span>
+  <button onclick="nextSlide()" title="Next (Right Arrow / Space)">Next ▶</button>
+  <button onclick="toggleGrid()" title="Overview Grid (G)">⊞ Grid</button>
+  <button onclick="toggleFull()" title="Fullscreen (F)">⛶</button>
+</div>
+
+<div id="grid-overlay" onclick="if(event.target===this)toggleGrid()">
+  <div style="display:flex;justify-content:space-between;align-items:center;max-width:1400px;margin:0 auto 18px auto;color:#fff;">
+    <h2 style="font-size:18px;">Slide Overview (Click any slide to jump, or press G)</h2>
+    <button onclick="toggleGrid()" style="background:#334155;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;">Close (Esc)</button>
+  </div>
+  <div class="grid-thumbs" id="grid-thumbs"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  function showSlide(idx) {
+    current = Math.max(0, Math.min(total - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    document.getElementById('nav-counter').textContent = `${current + 1} / ${total}`;
+    renderGrid();
+  }
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+
+  function scaleStage() {
+    const stage = document.getElementById('deck-stage');
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.97;
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', scaleStage);
+  scaleStage();
+
+  function toggleGrid() {
+    document.getElementById('grid-overlay').classList.toggle('open');
+  }
+  function toggleFull() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+
+  function renderGrid() {
+    const container = document.getElementById('grid-thumbs');
+    container.innerHTML = '';
+    slides.forEach((s, i) => {
+      const h1 = s.querySelector('h1');
+      const title = h1 ? h1.textContent : `Slide ${i+1}`;
+      const div = document.createElement('div');
+      div.className = 'thumb' + (i === current ? ' current' : '');
+      div.innerHTML = `<div class="thumb-num">SLIDE ${i+1}</div><div class="thumb-title">${title}</div>`;
+      div.onclick = () => { showSlide(i); toggleGrid(); };
+      container.appendChild(div);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+    else if (e.key === 'Home') showSlide(0);
+    else if (e.key === 'End') showSlide(total - 1);
+    else if (e.key.toLowerCase() === 'g') toggleGrid();
+    else if (e.key.toLowerCase() === 'f') toggleFull();
+    else if (e.key === 'Escape') document.getElementById('grid-overlay').classList.remove('open');
+  });
+
+  showSlide(0);
+</script>
+</body>
+</html>
