@@ -58,9 +58,9 @@ qemu-system-x86_64 -m 1024M -kernel vxsdk/bsps/itl_generic_3_1_0_0/vxWorks \
    wr-cc -rtp acvm_vending_vxworks.c       -static -o ~/vx_apps/acvm.vxe
    ```
 
-4. Start the FTP server in WSL (so VxWorks can see `~/vx_apps` at `/vx_apps`):
+4. Start the FTP server in WSL (so VxWorks can access `~/vx_apps` as `host:vx_apps`):
    ```bash
-   sudo python3 -m pyftpdlib -p 21 -u target -P vxTarget -i 127.0.0.1 -d ~ &
+   sudo python3 -m pyftpdlib -p 21 -u target -P vxTarget -i 127.0.0.1 -d $HOME &
    ```
 
 5. For **interactive Python + QEMU** (`acvm.vxe` or `ex12_acc.vxe`), start the Python host simulator in another WSL terminal:
@@ -68,19 +68,30 @@ qemu-system-x86_64 -m 1024M -kernel vxsdk/bsps/itl_generic_3_1_0_0/vxWorks \
    python3 /mnt/f/ARM_EXP/qemu_vxworks/rajkamal_source/sim_host.py
    ```
 
-6. Boot VxWorks on QEMU in WSL (press `Ctrl+A` then `X` to exit QEMU):
-   ```bash
-   cd /mnt/f/ARM_EXP/qemu_vxworks/wrsdk-vxworks7-qemu-1.18.0
-   qemu-system-x86_64 -m 1024M -kernel vxsdk/bsps/itl_generic_3_1_0_0/vxWorks \
-     -net nic -net user,hostfwd=tcp::1534-:1534,hostfwd=tcp::2345-:2345 \
-     -display none -serial stdio -monitor none \
-     -append "bootline:fs(0,0)host:vxWorks h=10.0.2.2 e=10.0.2.15 u=target pw=vxTarget o=gei0"
-   ```
+6. Boot VxWorks on QEMU in WSL:
+
+   - **Recommended** (allows exiting QEMU with `Ctrl+A` then `x`):
+     ```bash
+     cd /mnt/f/ARM_EXP/qemu_vxworks/wrsdk-vxworks7-qemu-1.18.0
+     qemu-system-x86_64 -m 1024M -kernel vxsdk/bsps/itl_generic_3_1_0_0/vxWorks \
+       -net nic -net user,hostfwd=tcp::1534-:1534,hostfwd=tcp::2345-:2345 \
+       -nographic \
+       -append "bootline:fs(0,0)host:vxWorks h=10.0.2.2 e=10.0.2.15 u=target pw=vxTarget o=gei0"
+     ```
+   - **Alternative** (SDK default `-serial stdio -monitor none`; note that `Ctrl+A` is forwarded to VxWorks, so exit from another WSL terminal with `pkill -f qemu-system-x86_64`):
+     ```bash
+     cd /mnt/f/ARM_EXP/qemu_vxworks/wrsdk-vxworks7-qemu-1.18.0
+     qemu-system-x86_64 -m 1024M -kernel vxsdk/bsps/itl_generic_3_1_0_0/vxWorks \
+       -net nic -net user,hostfwd=tcp::1534-:1534,hostfwd=tcp::2345-:2345 \
+       -display none -serial stdio -monitor none \
+       -append "bootline:fs(0,0)host:vxWorks h=10.0.2.2 e=10.0.2.15 u=target pw=vxTarget o=gei0"
+     ```
 
 7. Inside the VxWorks QEMU shell, switch to `cmd` and run:
    ```text
    -> cmd
-   [vxWorks *]# cd vx_apps
+   [vxWorks *]# cd host:vx_apps
+   [vxWorks *]# ls
    [vxWorks *]# acvm.vxe 10.0.2.2
    ```
    *(Or run `ex12_acc.vxe 10.0.2.2`, `ex9_basics.vxe`, or `ex11_tcpip.vxe`.)*
